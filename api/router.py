@@ -1322,8 +1322,62 @@ async def pdf_proposta_produtos(proposta_id: int, uid: str = Depends(verify_fire
         raise HTTPException(status_code=500, detail=str(e))
 
 
+def _rel_periodo(periodo, comparar, ini, fim):
+    """Período do relatório (com datas livres: periodo=Personalizado, ini/fim AAAA-MM-DD)."""
+    from utils import relatorio_negocio as rn
+    from utils.visual import hoje as _hoje
+    hoje = _hoje()
+    ini_c = fim_c = None
+    if periodo == "Personalizado":
+        try:
+            ini_c, fim_c = datetime.strptime(ini[:10], "%Y-%m-%d").date(), datetime.strptime(fim[:10], "%Y-%m-%d").date()
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="Escolha a data inicial e a final.")
+        if ini_c > fim_c:
+            ini_c, fim_c = fim_c, ini_c
+    return rn.periodo(periodo, comparar, hoje, ini_c, fim_c), hoje
+
+
+@api.get("/relatorio/resumo")
+async def relatorio_resumo(periodo: str = "Últimos 6 meses", comparar: str = "Período anterior",
+                           ini: Optional[str] = None, fim: Optional[str] = None,
+                           uid: str = Depends(verify_firebase_token)):
+    """Resumo da tela Relatórios do site para o app: números com comparação, lucro por trabalho e próximos meses."""
+    from utils import relatorio_negocio as rn
+    p, hoje = _rel_periodo(periodo, comparar, ini, fim)
+    mov, propostas, clientes = rn.carregar(get_db(uid))
+    exp = rn.exportacao(mov, propostas, clientes, p, hoje)
+    tabelas = {}
+    for nome in ("Lucro por trabalho", "A receber e a pagar", "Propostas aguardando", "Receitas por categoria",
+                 "Gastos por categoria"):
+        df = exp.get(nome)
+        if df is not None and not df.empty:
+            tabelas[nome] = safe_records(df.head(15))
+    return {"periodo": p["rot"], "comparado_com": p["rot_comp"],
+            "resumo": [{"rotulo": r, "valor": v, "detalhe": d} for r, v, d in exp.get("_resumo", [])],
+            "tabelas": tabelas}
+
+
+@api.get("/relatorio/excel")
+async def relatorio_excel(periodo: str = "Últimos 6 meses", comparar: str = "Período anterior",
+                          ini: Optional[str] = None, fim: Optional[str] = None,
+                          uid: str = Depends(verify_firebase_token)):
+    """Mesmo Excel do botão 'Baixar em Excel' do site."""
+    from fastapi.responses import Response
+    from utils import relatorio_negocio as rn
+    from pages.relatorios import _excel
+    p, hoje = _rel_periodo(periodo, comparar, ini, fim)
+    mov, propostas, clientes = rn.carregar(get_db(uid))
+    exp = rn.exportacao(mov, propostas, clientes, p, hoje)
+    dados = _excel(exp, f"Relatório {p['rot']} (comparado com {p['rot_comp']})")
+    nome = f"relatorio_{p['ini']:%Y-%m-%d}_{p['fim']:%Y-%m-%d}.xlsx"
+    return Response(content=dados, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+
 @api.get("/pdf/relatorio")
 async def pdf_relatorio_negocio(periodo: str = "Últimos 6 meses", comparar: str = "Período anterior",
+                                ini: Optional[str] = None, fim: Optional[str] = None,
                                 uid: str = Depends(verify_firebase_token)):
     """Relatório do negócio em PDF, igual ao "Baixar PDF" da tela Relatórios do site (utils/relatorio_negocio).
     periodo: Este mês | Mês passado | Últimos 3 meses | Últimos 6 meses | Últimos 12 meses | Este ano | Ano passado;
@@ -1332,11 +1386,10 @@ async def pdf_relatorio_negocio(periodo: str = "Últimos 6 meses", comparar: str
         from fastapi.responses import Response
         from utils import relatorio_negocio as rn
         from utils.visual import hoje as _hoje
-        if periodo == "Personalizado":
+        if periodo == "Personalizado" and not (ini and fim):
             periodo = "Últimos 6 meses"
         db = get_db(uid)
-        hoje = _hoje()
-        p = rn.periodo(periodo, comparar, hoje)
+        p, hoje = _rel_periodo(periodo, comparar, ini, fim)
         mov, propostas, clientes = rn.carregar(db)
         conteudo = rn.pdf(rn.exportacao(mov, propostas, clientes, p, hoje), p, get_perfil_dados(uid))
         nome = f"relatorio_{p['ini']:%Y-%m-%d}_{p['fim']:%Y-%m-%d}.pdf"
@@ -1779,6 +1832,48 @@ async def update_produto(produto_id: int, body: ProdutoCreate, uid: str = Depend
 
 
 # ── PÓS-ORGANIZAÇÃO DETALHADO ─────────────────────────────────────────────────
+
+# ── Pós-organização no app (1.0.22): mensagens-modelo e retorno técnico, iguais ao site ──
+@api.get("/pos-organizacao/modelos")
+async def pos_modelos(uid: str = Depends(verify_firebase_token)):
+    t = get_db(uid).get_post_org_templates()
+    return [{"etapa": k, "nome": v.get("nome"), "dias_apos": v.get("dias_apos"), "texto": v.get("texto"),
+             "padrao": v.get("padrao"), "personalizado": v.get("personalizado", False)} for k, v in t.items()]
+
+
+class ModeloPosBody(BaseModel):
+    etapa: str
+    texto: Optional[str] = None   # vazio = volta ao padrão
+
+
+@api.put("/pos-organizacao/modelos")
+async def pos_salvar_modelo(body: ModeloPosBody, uid: str = Depends(verify_firebase_token)):
+    db = get_db(uid)
+    if body.etapa not in db.get_post_org_templates():
+        raise HTTPException(status_code=400, detail="Etapa desconhecida.")
+    db.salvar_modelo_pos(body.etapa, (body.texto or "")[:3000])
+    db.invalidar_cache()
+    return {"success": True}
+
+
+class RetornoBody(BaseModel):
+    data: str   # AAAA-MM-DD
+
+
+@api.post("/pos-organizacao/{pos_id}/retorno")
+async def pos_retorno(pos_id: int, body: RetornoBody, uid: str = Depends(verify_firebase_token)):
+    from utils.models import PostOrganization
+    db = get_db(uid)
+    if not db.session.query(PostOrganization).filter(PostOrganization.id == pos_id, PostOrganization.usuario_id == uid).first():
+        raise HTTPException(status_code=404, detail="Não encontrado")
+    try:
+        d = datetime.strptime(body.data[:10], "%Y-%m-%d").date()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Data inválida.")
+    if not db.add_retorno_tecnico_action(post_organization_id=pos_id, due_date=d):
+        raise HTTPException(status_code=500, detail="Não consegui marcar o retorno técnico.")
+    return {"success": True}
+
 
 @api.get("/pos-organizacao/{pos_id}/acoes")
 async def get_pos_acoes_detail(pos_id: int, uid: str = Depends(verify_firebase_token)):
