@@ -2462,6 +2462,95 @@ class PrecificacaoBody(BaseModel):
     parametros: dict
 
 
+# ── Proposta: ações que o app ganhou na 1.0.22 (iguais às do site) ──
+@api.post("/propostas/{proposta_id}/enviada")
+async def proposta_enviada(proposta_id: int, uid: str = Depends(verify_firebase_token)):
+    from utils import propostas_dados as _pd
+    db = get_db(uid)
+    _pd.marcar(db, proposta_id, "Enviada", "Enviada pelo WhatsApp (app)")
+    db.invalidar_cache()
+    return {"success": True}
+
+
+@api.post("/propostas/{proposta_id}/duplicar")
+async def proposta_duplicar(proposta_id: int, uid: str = Depends(verify_firebase_token)):
+    """Cópia em aberto, marcada como Rascunho (igual ao botão Duplicar do site)."""
+    from utils.proposta_status import STATUS_EM_ABERTO
+    from utils import propostas_dados as _pd
+    from utils.visual import hoje as _hoje
+    if _em_modo_consulta(uid):
+        raise HTTPException(status_code=402, detail="Teste grátis encerrado: assine para criar propostas.")
+    db = get_db(uid)
+    df = db.get_propostas()
+    linha = df[df["id"] == proposta_id] if df is not None and not df.empty else None
+    if linha is None or linha.empty:
+        raise HTTPException(status_code=404, detail="Proposta não encontrada")
+    p = linha.iloc[0].to_dict()
+    try:
+        prev = int(float(p.get("previsao_dias"))) if p.get("previsao_dias") not in (None, "") else None
+    except (TypeError, ValueError):
+        prev = None
+    novo = db.add_proposta(cliente_id=p.get("cliente_id"), descricao=str(p.get("descricao") or ""),
+                           valor=float(p.get("valor") or 0), status=STATUS_EM_ABERTO,
+                           tipo_proposta=str(p.get("tipo_proposta") or "") or None, previsao_dias=prev,
+                           gerar_transacoes_automaticas=False)
+    if not novo:
+        raise HTTPException(status_code=500, detail="Não foi possível duplicar a proposta.")
+    db.update_proposta(int(novo), data_proposta=_hoje())
+    _pd.marcar(db, int(novo), "Rascunho", f"Cópia da proposta nº {p.get('numero') or proposta_id}")
+    db.invalidar_cache()
+    return {"success": True, "id": int(novo)}
+
+
+class AgendaPropostaBody(BaseModel):
+    data_inicio: str          # AAAA-MM-DD
+    dias: int = 1
+
+
+@api.put("/propostas/{proposta_id}/agenda")
+async def proposta_agenda(proposta_id: int, body: AgendaPropostaBody, uid: str = Depends(verify_firebase_token)):
+    """Primeiro dia e dias de serviço (Agendar na agenda, igual ao site)."""
+    from datetime import date as _date, timedelta as _td
+    try:
+        ini = _date.fromisoformat(body.data_inicio[:10])
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Data inválida.")
+    dias = max(int(body.dias or 1), 1)
+    db = get_db(uid)
+    db.update_proposta(proposta_id, data_inicio=ini, previsao_dias=dias, data_fim=ini + _td(days=dias - 1))
+    db.invalidar_cache()
+    return {"success": True}
+
+
+# ── Nova proposta em passos (app): a mesma conta do site (utils/orcamento_app.py) ──
+@api.get("/orcamento/opcoes")
+async def orcamento_opcoes(uid: str = Depends(verify_firebase_token)):
+    from utils import orcamento_app, propostas_dados
+    return orcamento_app.opcoes(propostas_dados.parametros(get_db(uid)))
+
+
+@api.post("/orcamento/calcular")
+async def orcamento_calcular(request: Request, uid: str = Depends(verify_firebase_token)):
+    from utils import orcamento_app, propostas_dados
+    corpo = await request.json()
+    return orcamento_app.calcular((corpo or {}).get("proposta") or {}, propostas_dados.parametros(get_db(uid)))
+
+
+@api.post("/orcamento/salvar")
+async def orcamento_salvar(request: Request, uid: str = Depends(verify_firebase_token)):
+    from utils import orcamento_app, propostas_dados
+    corpo = await request.json() or {}
+    if _em_modo_consulta(uid):
+        raise HTTPException(status_code=402, detail="Teste grátis encerrado: assine para criar propostas.")
+    if not corpo.get("cliente_id"):
+        raise HTTPException(status_code=400, detail="Escolha a cliente.")
+    db = get_db(uid)
+    try:
+        return orcamento_app.salvar(db, corpo["cliente_id"], corpo.get("proposta") or {}, propostas_dados.parametros(db))
+    except RuntimeError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @api.get("/precificacao")
 async def get_precificacao(uid: str = Depends(verify_firebase_token)):
     from utils import precificacao as pr
