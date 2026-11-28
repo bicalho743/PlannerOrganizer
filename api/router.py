@@ -260,6 +260,8 @@ class TransacaoUpdate(BaseModel):
     descricao: Optional[str] = None
     valor: Optional[float] = None
     categoria: Optional[str] = None
+    data: Optional[str] = None      # AAAA-MM-DD (editar lançamento no app)
+    status: Optional[str] = None    # Recebido | Pendente | Pago (o app troca a situação só com este campo)
 
 class VendaCreate(BaseModel):
     cliente_id: int
@@ -267,6 +269,10 @@ class VendaCreate(BaseModel):
     forma_pagamento: Optional[str] = None
     observacoes: Optional[str] = None
     data_venda: Optional[str] = None
+    recebido: bool = True                        # False = a receber (igual ao site)
+    entrada: float = 0.0
+    parcelas: int = 1
+    primeiro_vencimento: Optional[str] = None    # AAAA-MM-DD
 
 class VendaUpdate(BaseModel):
     forma_pagamento: Optional[str] = None
@@ -589,10 +595,41 @@ async def create_transacao(body: TransacaoCreate, uid: str = Depends(verify_fire
 @api.put("/financeiro/{transacao_id}")
 async def update_transacao(transacao_id: int, body: TransacaoUpdate, uid: str = Depends(verify_firebase_token)):
     try:
-        get_db(uid).update_transacao(
-            transacao_id=transacao_id, tipo=body.tipo,
-            descricao=body.descricao, valor=body.valor, categoria=body.categoria
+        db = get_db(uid)
+        # campos que não vieram ficam como estavam (antes o que faltava virava vazio)
+        atual = {}
+        try:
+            df = db.get_financeiro()
+            linha = df[df["id"] == transacao_id] if df is not None and not df.empty else None
+            if linha is not None and not linha.empty:
+                atual = linha.iloc[0].to_dict()
+        except Exception:
+            atual = {}
+        if not atual:
+            raise HTTPException(status_code=404, detail="Lançamento não encontrado")
+        db.update_transacao(
+            transacao_id=transacao_id, tipo=body.tipo or atual.get("tipo"),
+            descricao=body.descricao if body.descricao is not None else atual.get("descricao"),
+            valor=body.valor if body.valor is not None else atual.get("valor"),
+            categoria=body.categoria or atual.get("categoria"),
+            tipo_receita=atual.get("tipo_receita"),
         )
+        if body.data or body.status:
+            from utils.models import Transacao as _T
+            _d = None
+            if body.data:
+                try:
+                    _d = datetime.strptime(body.data[:10], '%Y-%m-%d').date()
+                except ValueError:
+                    raise HTTPException(status_code=400, detail="Data inválida.")
+            t = db.session.query(_T).filter_by(id=transacao_id, usuario_id=db.usuario_id).first()
+            if t:
+                if _d:
+                    t.data = _d
+                if body.status:
+                    t.status = body.status.strip()[:30]
+                db.session.commit()
+        db.invalidar_cache()
         return JSONResponse(content={"success": True})
     except HTTPException:
         raise
@@ -645,7 +682,12 @@ async def create_venda(body: VendaCreate, uid: str = Depends(verify_firebase_tok
             itens=body.itens,
             forma_pagamento=body.forma_pagamento,
             observacoes=body.observacoes,
-            data_venda=data_venda
+            data_venda=data_venda,
+            recebido=body.recebido,
+            entrada=max(float(body.entrada or 0), 0.0),
+            parcelas=min(max(int(body.parcelas or 1), 1), 24),
+            primeiro_vencimento=(datetime.strptime(body.primeiro_vencimento[:10], '%Y-%m-%d').date()
+                                 if body.primeiro_vencimento else None),
         )
         return JSONResponse(content={"success": True, "venda_id": venda_id})
     except HTTPException:
