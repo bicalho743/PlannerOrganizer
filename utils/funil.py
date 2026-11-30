@@ -15,7 +15,9 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import text
 
-EVENTOS = ("conta_criada", "primeiro_pdf", "planos_vistos", "boas_vindas", "boas_vindas_ok", "boas_vindas_erro")
+EVENTOS = ("conta_criada", "primeiro_pdf", "planos_vistos", "boas_vindas", "boas_vindas_ok", "boas_vindas_erro",
+           # desde 30/11/2026 (funil do OpenBot): 1ª precificação salva, 1ª assinatura (canal = plano) e 1º estorno
+           "primeira_precificacao", "assinou", "estornou")
 
 ETAPAS = [
     ("cadastro", "Criou a conta"),
@@ -122,3 +124,42 @@ def por_grupo(lista: list, campo: str) -> dict:
 def periodo(dias: int):
     hoje = date.today()
     return hoje - timedelta(days=dias - 1), hoje
+
+
+# ── Acessos por dia (desde 30/11/2026): uma linha por conta por dia em que ela usou o app ou o site ──
+_ACESSOS_PRONTOS = set()
+
+
+def registrar_acesso(engine, uid, canal="", dia=None) -> bool:
+    """Marca que a conta entrou hoje (dia de Brasília). Uma linha por dia; nunca levanta erro."""
+    if not uid:
+        return False
+    try:
+        if dia is None:
+            from utils.visual import hoje
+            dia = hoje()
+        with engine.begin() as c:
+            if id(engine) not in _ACESSOS_PRONTOS:
+                c.execute(text("CREATE TABLE IF NOT EXISTS acessos_diarios (usuario_id TEXT NOT NULL, dia DATE NOT NULL, "
+                               "canal TEXT, PRIMARY KEY (usuario_id, dia))"))
+                _ACESSOS_PRONTOS.add(id(engine))
+            n = c.execute(text("INSERT INTO acessos_diarios (usuario_id, dia, canal) VALUES (:u, :d, :c) "
+                               "ON CONFLICT DO NOTHING"), {"u": uid, "d": dia, "c": (canal or "")[:20]}).rowcount
+        return n > 0
+    except Exception as e:
+        print(f"[funil] acesso {uid}: {e}")
+        return False
+
+
+def plano_de(texto="", intervalo="", quantidade=1):
+    """mensal | trimestral | anual, pelo produto da loja (planner_anual...) ou pelo intervalo do preço do Stripe."""
+    t = (texto or "").lower()
+    for nome in ("trimestral", "anual", "mensal"):
+        if nome in t:
+            return nome
+    if intervalo == "year":
+        return "anual"
+    if intervalo == "month":
+        return "trimestral" if int(quantidade or 1) == 3 else ("mensal" if int(quantidade or 1) == 1 else f"{quantidade}_meses")
+    return "outro"
+

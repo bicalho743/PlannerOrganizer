@@ -901,6 +901,12 @@ async def get_relatorios(uid: str = Depends(verify_firebase_token)):
 async def get_perfil(uid: str = Depends(verify_firebase_token)):
     try:
         db = get_db(uid)
+        try:   # funil: o app lê o perfil ao abrir e ao voltar para a tela → um acesso por dia
+            from utils import funil as _f
+            from utils.database import engine as _eng
+            _f.registrar_acesso(_eng, uid, "app")
+        except Exception:
+            pass
         try:
             perfil = db.get_perfil_usuario()
             if perfil is not None:
@@ -2121,6 +2127,20 @@ async def stripe_webhook(request: Request):
         except Exception as e:
             print(f"[webhook] erro ao atualizar plano ({origem}): {e}")
 
+    def _funil_stripe(customer_id, nome, canal):
+        """Funil (OpenBot): 1ª assinatura com o plano, ou 1º estorno. Nunca atrapalha o webhook."""
+        try:
+            from utils import funil as _f
+            from utils.database import engine as _eng
+            from sqlalchemy import text
+            with _eng.connect() as _c:
+                r = _c.execute(text("SELECT usuario_id FROM perfis WHERE stripe_customer_id = :c LIMIT 1"),
+                               {"c": customer_id or ""}).first()
+            if r:
+                _f.registrar(_eng, r[0], nome, canal)
+        except Exception as _e:
+            print(f"[funil] stripe {nome}: {_e}")
+
     if event["type"] == "checkout.session.completed":
         session = event["data"]["object"]
         # StripeObject usa atributo, não dict .get()
@@ -2174,6 +2194,14 @@ async def stripe_webhook(request: Request):
                          novo_plano, event["type"])
         if event["type"] == "invoice.paid":
             _comissao_stripe(obj)
+            try:   # plano da assinatura (mensal/trimestral/anual) pelo intervalo do preço
+                from utils.funil import plano_de
+                _linhas = getattr(getattr(obj, "lines", None), "data", None) or []
+                _rec = getattr(getattr(_linhas[0], "price", None), "recurring", None) if _linhas else None
+                _plano = plano_de("", getattr(_rec, "interval", ""), getattr(_rec, "interval_count", 1)) if _rec else "outro"
+            except Exception:
+                _plano = "outro"
+            _funil_stripe(getattr(obj, "customer", None), "assinou", f"stripe:{_plano}")
 
     elif event["type"] == "customer.subscription.deleted":
         sub = event["data"]["object"]
@@ -2182,6 +2210,7 @@ async def stripe_webhook(request: Request):
     elif event["type"] == "charge.refunded":
         # reembolso pelo site: cancela a comissão de afiliada desse pagamento (utils/afiliados.py)
         ch = event["data"]["object"]
+        _funil_stripe(getattr(ch, "customer", None), "estornou", "stripe")
         ref = getattr(ch, "invoice", None) or getattr(ch, "id", None)
         try:
             from utils import afiliados
@@ -2742,6 +2771,12 @@ async def get_precificacao(uid: str = Depends(verify_firebase_token)):
 @api.put("/precificacao")
 async def put_precificacao(body: PrecificacaoBody, uid: str = Depends(verify_firebase_token)):
     from utils import precificacao as pr
+    try:
+        from utils import funil as _f
+        from utils.database import engine as _eng
+        _f.registrar(_eng, uid, "primeira_precificacao", "app")
+    except Exception:
+        pass
     try:
         salvos = get_db(uid).get_precificacao() or {}
     except Exception:

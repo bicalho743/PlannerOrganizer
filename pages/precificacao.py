@@ -457,6 +457,12 @@ def _aba_hora(p):
             dados = {k: p[k] for k in pr.PADROES}
             dados["materiais"] = p["materiais"]
             if st.session_state.db.salvar_precificacao(dados):
+                try:   # funil (OpenBot): quando a conta salvou a precificação pela 1ª vez
+                    from utils import funil as _f
+                    from utils.database import engine as _eng
+                    _f.registrar(_eng, st.session_state.get("usuario_id"), "primeira_precificacao", "site")
+                except Exception:
+                    pass
                 st.success("Números salvos. Eles valem para o preço de cada projeto e para a Nova proposta.")
             else:
                 st.error("Não consegui salvar agora. Tente de novo.")

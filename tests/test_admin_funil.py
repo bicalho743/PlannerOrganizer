@@ -74,7 +74,7 @@ def test_totais_sem_dado_pessoal(cli):
     # as 3 contas do teste (a do dono fica de fora); outras contas do banco de teste podem somar
     assert t["cadastros"] >= 3
     assert t["teste_e_pagamento"]["assinaram_por_origem"]["stripe"] >= 1
-    assert t["teste_e_pagamento"]["assinaram_por_plano"] is None and "assinou_por_plano" in j["nao_medido"]
+    assert isinstance(t["teste_e_pagamento"]["assinaram_por_plano"], dict) and j["medido_desde"]
     assert t["mediana_horas"]["ate_1o_pdf_proposta"]["contas_com_dado"] >= 2
     fb = [o for o in j["por_origem"] if o.get("utm_source") == "facebook" and o.get("utm_campaign") == "nov"]
     assert fb and fb[0]["cadastros"] == 2 and fb[0]["assinaram"] == 1

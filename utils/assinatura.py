@@ -132,6 +132,16 @@ def aplicar_evento_revenuecat(ev: dict) -> str:
         print(f"[revenuecat] {tipo}: nenhuma conta para {ev.get('app_user_id')}")
         return "conta não encontrada"
     _comissao_loja(ev, tipo, origem, contas)
+    try:   # funil (OpenBot): 1ª assinatura com o plano e 1º estorno
+        from utils import funil
+        reembolso = tipo == "CANCELLATION" and (ev.get("cancel_reason") == "CUSTOMER_SUPPORT" or float(ev.get("price") or 0) < 0)
+        for uid in contas:
+            if tipo == "INITIAL_PURCHASE" and ev.get("period_type") != "TRIAL":
+                funil.registrar(_engine(), uid, "assinou", f"{origem}:{funil.plano_de(ev.get('product_id') or '')}")
+            elif reembolso:
+                funil.registrar(_engine(), uid, "estornou", origem)
+    except Exception as e:
+        print(f"[funil] revenuecat: {e}")
     for uid in contas:
         if tipo in EVENTOS_ATIVA:
             ativar_loja(uid, origem, _ms_para_data(ev.get("expiration_at_ms")))

@@ -786,6 +786,17 @@ try:
     elif isinstance(st.session_state.get('user'), dict) and st.session_state.user.get('localId'):
         _uid_trial = st.session_state.user['localId']
     _perfil_trial = carregar_perfil(_uid_trial or '')
+    if _uid_trial:   # funil (OpenBot): um acesso por dia, gravado uma vez por sessão e por dia
+        from utils.visual import hoje as _hoje_funil
+        _marca_acesso = f"{_uid_trial}:{_hoje_funil()}"
+        if st.session_state.get("_acesso_funil") != _marca_acesso:
+            try:
+                from utils import funil as _funil_ac
+                from utils.database import engine as _eng_ac
+                _funil_ac.registrar_acesso(_eng_ac, _uid_trial, "site")
+            except Exception:
+                pass
+            st.session_state["_acesso_funil"] = _marca_acesso
     # conta criada hoje = cadastro (e-mail ou Google); plano ativo pela 1ª vez = compra
     from datetime import date as _date
     from utils.trial import _data_cadastro_para_date

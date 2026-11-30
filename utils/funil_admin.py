@@ -23,14 +23,11 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import text
 
-VERSAO = "1"
+VERSAO = "2"
+MEDIDO_DESDE = "2026-11-30"   # acessos por dia, 1ª precificação, plano da assinatura e estorno
 FUSO = "America/Sao_Paulo"
-NAO_MEDIDO = [
-    "voltou_em_outro_dia_ate_7_dias",       # só o último acesso fica guardado (perfis.ultimo_login)
-    "assinou_por_plano",                    # mensal/trimestral/anual não fica no perfil
-    "estornou",                             # estorno não muda o perfil (só a comissão de afiliada)
-    "mediana_horas_ate_1a_precificacao",    # a data em que salvou a precificação não é guardada
-]
+NAO_MEDIDO: list = []   # desde a versão 2 tudo é medido, mas só a partir de MEDIDO_DESDE (ver "medido_desde")
+CAMPOS_NOVOS = ["voltou_em_outro_dia_ate_7_dias", "assinaram_por_plano", "estornaram", "mediana_horas.ate_1a_precificacao"]
 
 
 def _origem(txt):
@@ -48,6 +45,9 @@ def carregar(engine, desde: date, ate: date):
     """Linhas por conta (uso interno; o id nunca sai daqui)."""
     from utils import funil
     funil.criar_tabela(engine)
+    with engine.begin() as c:
+        c.execute(text("CREATE TABLE IF NOT EXISTS acessos_diarios (usuario_id TEXT NOT NULL, dia DATE NOT NULL, "
+                       "canal TEXT, PRIMARY KEY (usuario_id, dia))"))
     with engine.connect() as c:
         return [dict(r) for r in c.execute(text(
             "SELECT p.usuario_id, lower(coalesce(p.email, '')) AS email, p.data_cadastro, p.plano, p.role, "
@@ -56,6 +56,10 @@ def carregar(engine, desde: date, ate: date):
             " (SELECT criado_em FROM eventos_funil e WHERE e.usuario_id = p.usuario_id AND e.nome = 'conta_criada') AS criada_em, "
             " (SELECT criado_em FROM eventos_funil e WHERE e.usuario_id = p.usuario_id AND e.nome = 'primeiro_pdf') AS pdf_em, "
             " EXISTS (SELECT 1 FROM eventos_funil e WHERE e.usuario_id = p.usuario_id AND e.nome = 'planos_vistos') AS planos, "
+            " (SELECT criado_em FROM eventos_funil e WHERE e.usuario_id = p.usuario_id AND e.nome = 'primeira_precificacao') AS precif_em, "
+            " (SELECT canal FROM eventos_funil e WHERE e.usuario_id = p.usuario_id AND e.nome = 'assinou') AS assinou_canal, "
+            " EXISTS (SELECT 1 FROM eventos_funil e WHERE e.usuario_id = p.usuario_id AND e.nome = 'estornou') AS estornou, "
+            " (SELECT array_agg(a.dia) FROM acessos_diarios a WHERE a.usuario_id = p.usuario_id) AS acessos, "
             " EXISTS (SELECT 1 FROM clientes x WHERE x.usuario_id = p.usuario_id) AS cliente, "
             " EXISTS (SELECT 1 FROM propostas x WHERE x.usuario_id = p.usuario_id) AS proposta "
             "FROM perfis p WHERE p.data_cadastro >= :d AND p.data_cadastro <= :a"),
@@ -82,8 +86,21 @@ def _situacao(linha, dias_trial_de):
     return "teste_terminado" if trial_expirado(perfil, dias_trial_de(linha["usuario_id"])) else "em_teste"
 
 
+def _voltou(x):
+    """Entrou de novo em outro dia, até 7 dias depois do cadastro (None se a conta é de antes da medição)."""
+    d = dia_br(x)
+    if not d or d.isoformat() < MEDIDO_DESDE:
+        return None
+    return any(d < a <= d + timedelta(days=7) for a in (x.get("acessos") or []))
+
+
 def _contar(linhas, sit):
     assinaram = [x for x in linhas if sit[id(x)] == "assinou"]
+    por_plano = {}
+    for x in assinaram:
+        canal = x.get("assinou_canal") or ""
+        plano = canal.split(":", 1)[1] if ":" in canal else ("sem_registro" if not canal else canal)
+        por_plano[plano] = por_plano.get(plano, 0) + 1
     origens = {"stripe": 0, "google": 0, "apple": 0, "outra": 0}
     for x in assinaram:
         o = (x.get("assinatura_origem") or "").lower()
@@ -95,7 +112,8 @@ def _contar(linhas, sit):
             "primeiro_cliente": sum(1 for x in linhas if x["cliente"]),
             "primeira_proposta": sum(1 for x in linhas if x["proposta"]),
             "primeiro_pdf_proposta": sum(1 for x in linhas if x["pdf_em"]),
-            "voltou_em_outro_dia_ate_7_dias": None,
+            "voltou_em_outro_dia_ate_7_dias": sum(1 for x in linhas if _voltou(x)),
+            "contas_medidas_para_voltar": sum(1 for x in linhas if _voltou(x) is not None),
         },
         "teste_e_pagamento": {
             "em_teste": sum(1 for x in linhas if sit[id(x)] == "em_teste"),
@@ -103,17 +121,17 @@ def _contar(linhas, sit):
             "viram_planos": sum(1 for x in linhas if x["planos"]),
             "assinaram": len(assinaram),
             "assinaram_por_origem": origens,
-            "assinaram_por_plano": None,
+            "assinaram_por_plano": por_plano,
             "cancelaram": sum(1 for x in linhas if sit[id(x)] == "cancelou"),
-            "estornaram": None,
+            "estornaram": sum(1 for x in linhas if x.get("estornou")),
         },
     }
 
 
-def _mediana_horas(linhas):
-    horas = [(x["pdf_em"] - x["criada_em"]).total_seconds() / 3600 for x in linhas
-             if isinstance(x.get("pdf_em"), datetime) and isinstance(x.get("criada_em"), datetime)
-             and x["pdf_em"] >= x["criada_em"]]
+def _mediana_horas(linhas, campo="pdf_em"):
+    horas = [(x[campo] - x["criada_em"]).total_seconds() / 3600 for x in linhas
+             if isinstance(x.get(campo), datetime) and isinstance(x.get("criada_em"), datetime)
+             and x[campo] >= x["criada_em"]]
     return {"valor": round(statistics.median(horas), 1), "contas_com_dado": len(horas)} if horas else \
         {"valor": None, "contas_com_dado": 0}
 
@@ -157,9 +175,11 @@ def montar(linhas, dias: int, hoje: date, excluir=(), dias_trial_de=lambda uid: 
         "fuso": FUSO,
         "periodo": {"dias": dias, "de": desde.isoformat(), "ate": hoje.isoformat()},
         "total": {**_contar(linhas, sit),
-                  "mediana_horas": {"ate_1a_precificacao": None, "ate_1o_pdf_proposta": _mediana_horas(linhas)}},
+                  "mediana_horas": {"ate_1a_precificacao": _mediana_horas(linhas, "precif_em"),
+                                   "ate_1o_pdf_proposta": _mediana_horas(linhas)}},
         "por_dia": por_dia,
         "por_origem": por_origem,
         "por_canal": por_canal,
         "nao_medido": NAO_MEDIDO,
+        "medido_desde": {c: MEDIDO_DESDE for c in CAMPOS_NOVOS},
     }
