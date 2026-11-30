@@ -71,6 +71,16 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   (`onboarding_conta.PRECOS_RAPIDOS`/`PRECO_LIMITES`, sem erro de digitação). A renda do mês é calculada ao contrário para a
   hora sugerida da Precificação ser a hora dela; quem cobra por diária recebe diária × dias inteiros + assistentes.
 
+## Onde paramos (30/11/2026, noite) — LER PRIMEIRO
+- No ar: onboarding igual ao do app (parabéns, imagem da proposta, "Já tenho o meu preço", horas por ambiente), pós-mudança
+  pelos ambientes (`precificacao.por_ambientes`; app ≤1.0.23 ainda pode mandar a pós por caixas), sinal padrão 20%, revisão de UX
+  e `/admin/funil` (chave no Render; falta a dona salvar `PLANNER_FUNIL_CHAVE` nos Secrets do Supabase do Candeia CRM, projeto
+  zottntimhhsgwsgtvguz, para o Hub ler o funil).
+- **Só na branch `claude/dreamy-bohr-1tib91` (não publicado, esperando o "pode publicar o site")**: botão do passo da cor do
+  onboarding do site "Entre para baixar o Planner".
+- Pagamentos: Stripe sem nenhuma assinatura ativa (5 de 9 caíram por cartão recusado). AbacatePay avaliado (ver o CLAUDE.md do
+  planner-app); decisão pendente da dona.
+
 ## Login e downloads do site (25/11/2026)
 - Login guardado num cookie assinado `po_sessao` (`utils/sessao_cookie.py`, HMAC com SESSAO_SEGREDO ou derivado da
   DATABASE_URL, 30 dias): recarregar e publicar não desconectam. Sair chama `sessao_cookie.sair()` (limpa usuario_id e o cookie).
