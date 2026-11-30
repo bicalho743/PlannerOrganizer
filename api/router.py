@@ -2659,6 +2659,46 @@ async def proposta_agenda(proposta_id: int, body: AgendaPropostaBody, uid: str =
     return {"success": True}
 
 
+# ── Funil para o OpenBot e o Hub: só totais, só leitura (utils/funil_admin.py) ──
+_FUNIL_CACHE: dict = {}
+_FUNIL_CHAMADAS: dict = {}
+
+
+@api.get("/admin/funil")
+async def admin_funil(request: Request, dias: int = 30):
+    """Totais do funil do Planner (sem dado pessoal). Cabeçalho X-Funil-Chave = variável PLANNER_FUNIL_CHAVE."""
+    import hmac, hashlib, time as _t
+    chave_ok = os.environ.get("PLANNER_FUNIL_CHAVE", "")
+    if not chave_ok:
+        raise HTTPException(status_code=503, detail="Funil não configurado.")
+    enviada = request.headers.get("x-funil-chave", "")
+    if not enviada or not hmac.compare_digest(enviada.encode(), chave_ok.encode()):
+        raise HTTPException(status_code=401, detail="Chave inválida.")
+    if dias < 1 or dias > 90:
+        raise HTTPException(status_code=422, detail="dias precisa ficar entre 1 e 90.")
+    agora = _t.time()
+    marca = hashlib.sha256(enviada.encode()).hexdigest()[:16]   # nunca guarda nem registra a chave em si
+    janela = [t for t in _FUNIL_CHAMADAS.get(marca, []) if agora - t < 3600]
+    if len(janela) >= 30:
+        raise HTTPException(status_code=429, detail="Limite de 30 chamadas por hora.")
+    _FUNIL_CHAMADAS[marca] = janela + [agora]
+    guardado = _FUNIL_CACHE.get(dias)
+    if guardado and agora - guardado[0] < 300:
+        return JSONResponse(content=guardado[1])
+    from utils import funil_admin
+    from utils.database import engine as _engine
+    from utils.visual import hoje as _hoje
+    from utils.convites import dias_trial_da_conta
+    hoje = _hoje()
+    from datetime import timedelta as _td
+    linhas = funil_admin.carregar(_engine, hoje - _td(days=dias - 1), hoje)
+    excluir = os.environ.get("PLANNER_FUNIL_EXCLUIR", "").split(",")
+    from utils.visual import agora as _agora
+    corpo = funil_admin.montar(linhas, dias, hoje, excluir, lambda uid: dias_trial_da_conta(_engine, uid), agora=_agora())
+    _FUNIL_CACHE[dias] = (agora, corpo)
+    return JSONResponse(content=corpo)
+
+
 # ── Nova proposta em passos (app): a mesma conta do site (utils/orcamento_app.py) ──
 @api.get("/orcamento/opcoes")
 async def orcamento_opcoes(uid: str = Depends(verify_firebase_token)):
