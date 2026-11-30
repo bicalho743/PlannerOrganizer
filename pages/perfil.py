@@ -146,7 +146,7 @@ def _cores():
 
 CSS = """
 <style>
-.pf-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9C7A22; margin: 0 0 4px; }
+.pf-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #80631A; margin: 0 0 4px; }
 h1.pf-titulo { margin: 0 !important; padding: 0 !important; font-family: 'Cormorant Garamond', Georgia, serif !important;
                font-size: 2.6rem !important; font-weight: 600 !important; color: var(--navy) !important; line-height: 1.15 !important; }
 h1.pf-titulo::after { content: ""; display: block; width: 40px; height: 3px; border-radius: 2px; background: var(--gold); margin-top: 8px; }
@@ -163,7 +163,7 @@ h1.pf-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
            align-items: center; justify-content: center; background: #fff; overflow: hidden; }
 .pm-logo.tem { border-style: solid; border-color: #E7E2D6; }
 .pm-logo img { max-width: 86%; max-height: 86%; object-fit: contain; }
-.pm-logo span { color: #9C7A22; font-size: .84rem; text-align: center; padding: 6px; }
+.pm-logo span { color: #80631A; font-size: .84rem; text-align: center; padding: 6px; }
 .pf-rot { font-size: .84rem; color: #5B6B80; margin: 0 0 2px; }
 .st-key-pf_marca_linha [data-testid="stHorizontalBlock"] { flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; }
 .st-key-pf_marca_linha [data-testid="stColumn"]:first-child { flex: 0 0 96px !important; width: 96px !important; min-width: 96px !important; }
@@ -191,7 +191,7 @@ h1.pf-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
   .st-key-pf_corpo > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:last-child { flex: 0 0 340px !important; width: 340px !important; }
   .st-key-pf_corpo > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child { flex: 1 1 0 !important; min-width: 0 !important; }
 }
-.st-key-pf_ir_plano .stButton > button, .st-key-pf_ir_plano .stButton > button p { color: #9C7A22 !important; font-weight: 700 !important; }
+.st-key-pf_ir_plano .stButton > button, .st-key-pf_ir_plano .stButton > button p { color: #80631A !important; font-weight: 700 !important; }
 @media (max-width: 1000px) {
   .st-key-pf_corpo > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] { flex-direction: row !important; flex-wrap: wrap !important; }
   .st-key-pf_corpo > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { flex: 1 1 100% !important; width: 100% !important; }

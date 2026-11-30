@@ -297,8 +297,8 @@ def salvar(o, p):
 
 def mensagem_whatsapp(cliente_nome, tipo, valor):
     primeiro = str(cliente_nome or "").split(" ")[0] or "tudo bem"
-    return (f"Oi, {primeiro}! Tudo bem? Segue a proposta do serviço de {str(tipo or 'organização').lower()}, "
-            f"no valor de {brl(valor)}. Vou te mandar o PDF aqui na conversa. Qualquer dúvida, é só me chamar!")
+    return (f"Oi, {primeiro}! Tudo bem? Segue a proposta do serviço de {str(tipo or 'organização').lower()}. "
+            "Vou te mandar o PDF aqui na conversa. Qualquer dúvida, é só me chamar!")
 
 
 def link_whatsapp(telefone, msg):
@@ -310,14 +310,14 @@ def link_whatsapp(telefone, msg):
 
 CSS = """
 <style>
-.np-ey { font-size:.74rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#9C7A22; margin:0 0 4px; }
+.np-ey { font-size:.74rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#80631A; margin:0 0 4px; }
 h1.np-tit { margin:0 !important; padding:0 !important; font-family:'Cormorant Garamond',Georgia,serif !important;
             font-size:2.6rem !important; font-weight:600 !important; color:var(--navy) !important; line-height:1.15 !important; }
 h1.np-tit::after { content:""; display:block; width:40px; height:3px; border-radius:2px; background:var(--gold); margin-top:8px; }
 .np-sub { color:#5B6B80; font-size:.98rem; margin:10px 0 4px; }
 .np-cl { display:inline-flex; align-items:center; gap:10px; background:#fff; border:1px solid #E7E2D6; border-radius:999px;
          padding:6px 14px 6px 6px; font-size:.9rem; margin-top:10px; color:#1A202C; max-width:100%; }
-.np-cl i { font-style:normal; flex:none; width:28px; height:28px; border-radius:50%; background:#F6EDD3; color:#9C7A22;
+.np-cl i { font-style:normal; flex:none; width:28px; height:28px; border-radius:50%; background:#F6EDD3; color:#80631A;
            display:grid; place-items:center; font-weight:700; font-size:.72rem; }
 .np-steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:22px 0 6px; background:#fff;
             border:1px solid #E7E2D6; border-radius:16px; overflow:hidden; }
@@ -336,7 +336,7 @@ h1.np-tit::after { content:""; display:block; width:40px; height:3px; border-rad
                            padding:18px 20px 16px !important; }
 .np-h3 { font-size:1.06rem; font-weight:700; color:var(--navy); display:flex; align-items:center; gap:8px; margin:2px 0 0; }
 .np-h3 .n { display:inline-grid; place-items:center; flex:none; width:24px; height:24px; border-radius:50%; background:#F6EDD3;
-            color:#9C7A22; font-size:.8rem; font-weight:700; }
+            color:#80631A; font-size:.8rem; font-weight:700; }
 .np-d { font-size:.88rem; color:#5B6B80; margin:2px 0 10px; }
 .np-o { border:1.5px solid #E7E2D6; border-radius:14px; background:#fff; padding:13px 16px; min-height:68px; }
 .np-o b { display:block; color:var(--navy); font-size:.95rem; }
@@ -348,7 +348,7 @@ h1.np-tit::after { content:""; display:block; width:40px; height:3px; border-rad
 .np-amb { display:flex; justify-content:space-between; align-items:center; gap:6px; min-height:24px; padding:2px 0 12px; }
 .np-amb b { color:var(--navy); font-size:.9rem; line-height:1.2; }
 .np-amb .h { flex:none; font-size:.72rem; font-weight:700; color:#5B6B80; background:#F2EFE7; border-radius:999px; padding:2px 8px; }
-.np-amb .h.on { background:#F6EDD3; color:#9C7A22; }
+.np-amb .h.on { background:#F6EDD3; color:#80631A; }
 [class*="st-key-npamb_"] [data-testid="stNumberInput"] input, [class*="st-key-npcom_"] [data-testid="stNumberInput"] input { font-weight:700; text-align:center; }
 [class*="st-key-npmat_"] { border:1px solid #E7E2D6 !important; border-radius:10px !important; padding:2px 6px 4px !important;
                            background:#fff; gap:2px !important; }
@@ -372,7 +372,7 @@ h1.np-tit::after { content:""; display:block; width:40px; height:3px; border-rad
 .np-resm { display:none; }
 .np-dica { font-size:.82rem; color:#5B6B80; margin-top:-4px; }
 .np-dica b { color:var(--navy); }
-[class*="st-key-np_links"] button, [class*="st-key-np_links"] button p { color:#9C7A22 !important; font-weight:700 !important; }
+[class*="st-key-np_links"] button, [class*="st-key-np_links"] button p { color:#80631A !important; font-weight:700 !important; }
 .st-key-np_links_x .stButton { display:flex; justify-content:flex-end; }
 .st-key-np_links_x button p { white-space:nowrap; }
 [class*="st-key-np_links"] button:hover p { color:var(--navy) !important; }

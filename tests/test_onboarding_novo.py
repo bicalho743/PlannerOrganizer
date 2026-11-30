@@ -99,3 +99,75 @@ def test_numero_da_proposta_comeca_em_1_em_cada_conta():
                             gerar_transacoes_automaticas=False)
         nums.append(sorted(int(n) for n in db.get_propostas()["numero"]))
     assert nums == [[1, 2], [1, 2]]
+
+
+# ---------------------------------------------------------------- app (API /onboarding/*)
+
+def test_app_calcula_igual_ao_site():
+    from utils import onboarding_conta as oc
+    o = _rascunho()
+    c = oc.calcular(oc.normalizar(o))
+    assert c["orcamento"]["sugerido"] == ob.orcamento(o)["sugerido"]
+    assert c["hora"] == round(pr.hora_sugerida(ob.parametros(o)))
+    assert c["orcamento"]["sinal"] == round(c["orcamento"]["valor"] * 0.5, 2)
+
+
+def test_app_normaliza_entrada_ruim():
+    from utils import onboarding_conta as oc
+    o = oc.normalizar({"renda": "abc", "dias": 99, "tipo": "x", "amb": {"Cozinha": 50, "Inventado": 2},
+                       "cor": "Roxo", "sinal_pct": -5, "valor": "nada"})
+    assert o["dias"] == 31 and o["tipo"] == "organizacao" and o["amb"] == {"Cozinha": 9}
+    assert o["cor"] == "Verde" and o["sinal_pct"] == 0 and o["valor"] is None
+
+
+def test_api_onboarding_calcular_e_concluir(monkeypatch):
+    from fastapi.testclient import TestClient
+    import api.router as router
+    uid = "onb_app_" + uuid.uuid4().hex[:8]
+    router.api.dependency_overrides[router.verify_firebase_token] = lambda: uid
+    monkeypatch.setattr(router, "_em_modo_consulta", lambda u: False)
+    try:
+        c = TestClient(router.api)
+        assert c.get("/onboarding/opcoes").json()["cores"]["Ameixa"] == "#5B4B8A"
+        calc = c.post("/onboarding/calcular", json=_rascunho()).json()
+        prev = c.post("/onboarding/previa", json=_rascunho())
+        assert prev.status_code == 200 and prev.content[:4] == b"\x89PNG"
+        assert c.post("/onboarding/previa", json=_rascunho(amb={})).status_code == 422
+        assert calc["orcamento"]["sugerido"] > 0
+        db = router.get_db(uid)
+        db.create_perfil(uid, f"{uid}@teste.com", "Ana")
+        r = c.post("/onboarding/concluir", json=_rascunho()).json()
+        assert r["gravado"] and r["proposta_id"] and r["cor_hex"] == "#5B4B8A" and r["cliente"] == "Juliana Ferraz"
+        assert r["valor"] == calc["orcamento"]["sugerido"]
+        img = c.get(f"/propostas/{r['proposta_id']}/imagem")
+        assert img.status_code == 200 and img.content[:8] == b"\x89PNG\r\n\x1a\n"
+        # de novo: a conta já tem proposta, nada muda
+        assert c.post("/onboarding/concluir", json=_rascunho()).json()["gravado"] is False
+    finally:
+        router.api.dependency_overrides.clear()
+
+
+def test_ja_tenho_meu_preco():
+    from utils import onboarding_conta as oc
+    o = oc.normalizar({"modo": "meu", "cobra": "hora", "preco": 80, "amb": {"Cozinha": 1}})
+    c = oc.calcular(o)
+    assert c["hora"] == 80 and c["orcamento"]["sugerido"] == 80 * pr.AMBIENTES_PADRAO["Cozinha"]
+    d = oc.normalizar({"modo": "meu", "cobra": "diaria", "preco": 600, "horas": 6, "amb": {"Cozinha": 1}})
+    assert oc.calcular(d)["diaria"] == 600
+    dd = oc.normalizar({"modo": "meu", "cobra": "diaria", "preco": 600, "horas": 6,
+                        "amb": {"Cozinha": 1, "Closet / guarda-roupa": 1}})
+    od = oc.calcular(dd)["orcamento"]
+    assert od["sugerido"] == 600 * od["dias_cobrados"]
+    # sem valor ou fora do limite: nunca dá erro, usa um valor válido
+    assert oc.normalizar({"modo": "meu", "cobra": "hora", "preco": "x"})["preco"] == 80
+    assert oc.normalizar({"modo": "meu", "cobra": "hora", "preco": 3})["preco"] == 20
+
+
+def test_ajustar_horas_do_ambiente():
+    from utils import onboarding_conta as oc
+    base = oc.calcular(oc.normalizar({"amb": {"Cozinha": 1}}))
+    assert base["horas_por_ambiente"]["Cozinha"] == pr.AMBIENTES_PADRAO["Cozinha"]
+    o = oc.normalizar({"amb": {"Cozinha": 1}, "amb_horas": {"Cozinha": 9, "Inventado": 4, "Sala / estante": 99}})
+    assert o["amb_horas"] == {"Cozinha": 9.0, "Sala / estante": 16.0}
+    c = oc.calcular(o)
+    assert c["orcamento"]["horas_total"] == 9 and c["orcamento"]["sugerido"] > base["orcamento"]["sugerido"]

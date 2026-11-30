@@ -58,7 +58,7 @@ def _ic(nome, tam=16, larg=2):
 
 CSS = """
 <style>
-.fn-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9C7A22; margin: 0 0 4px; }
+.fn-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #80631A; margin: 0 0 4px; }
 h1.fn-titulo { margin: 0 !important; padding: 0 !important; font-family: 'Cormorant Garamond', Georgia, serif !important;
                font-size: 2.75rem !important; font-weight: 600 !important; color: var(--navy) !important; line-height: 1.15 !important; }
 h1.fn-titulo::after { content: ""; display: block; width: 40px; height: 3px; border-radius: 2px; background: var(--gold); margin-top: 8px; }
@@ -97,7 +97,7 @@ h1.fn-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 .st-key-fn_filtros [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; flex: 0 1 auto !important; }
 .st-key-fin_filtro [data-testid="stButtonGroup"] > div { flex-wrap: wrap !important; row-gap: 6px !important; }
 .st-key-fin_filtro button { border-radius: 999px !important; background: #fff !important; border: 1px solid #E7E2D6 !important;
-    min-height: 32px !important; padding: 2px 12px !important; }
+    min-height: 40px !important; padding: 2px 12px !important; }
 .st-key-fin_filtro button p { font-size: .84rem !important; font-weight: 600 !important; color: #5B6B80 !important; }
 .st-key-fin_filtro button[aria-checked="true"] { background: var(--navy) !important; border-color: var(--navy) !important; }
 .st-key-fin_filtro button[aria-checked="true"] p { color: #fff !important; }
@@ -108,7 +108,7 @@ h1.fn-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 
 .fn-sec { font-size: .74rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #5B6B80;
           margin: 18px 0 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.fn-sec span, .fn-sec a { letter-spacing: 0; text-transform: none; font-size: .86rem; color: #9C7A22 !important; font-weight: 700;
+.fn-sec span, .fn-sec a { letter-spacing: 0; text-transform: none; font-size: .86rem; color: #80631A !important; font-weight: 700;
           text-decoration: none !important; white-space: nowrap; }
 .fn-sec a:hover { text-decoration: underline !important; }
 .fn-row { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #E7E2D6; border-radius: 12px;
@@ -117,7 +117,7 @@ h1.fn-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 .fn-row .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; }
 .fn-row .ic.entra, .fn-row .ic.ok { background: #E3F1E8; color: #2F6B4F; }
 .fn-row .ic.sai { background: #F7E8E4; color: #8A3B2B; }
-.fn-row .ic.espera { background: #F6EDD3; color: #9C7A22; }
+.fn-row .ic.espera { background: #F6EDD3; color: #80631A; }
 .fn-row .ic.atrasado { background: #FBE9E7; color: #9B2C2C; }
 .fn-row .t { min-width: 0; flex: 1 1 auto; }
 .fn-row .t b { color: var(--navy); font-size: .92rem; display: block; overflow-wrap: anywhere; }
@@ -134,8 +134,8 @@ h1.fn-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 [class*="st-key-kcard_fnr_"]:hover .fn-row { border-color: #C9B98A; box-shadow: 0 2px 8px rgba(16,24,40,.07); }
 [class*="st-key-kcard_fnr_"]:has(button:focus-visible) .fn-row { outline: 2px solid var(--navy); outline-offset: 2px; }
 .fn-vazio { background: #fff; border: 1px solid #E7E2D6; border-radius: 12px; padding: 16px; color: #5B6B80; font-size: .9rem; }
-.st-key-fn_mais button, .st-key-fn_das_mais button { color: #9C7A22 !important; }
-.st-key-fn_mais button p, .st-key-fn_das_mais button p { color: #9C7A22 !important; font-weight: 700 !important; }
+.st-key-fn_mais button, .st-key-fn_das_mais button { color: #80631A !important; }
+.st-key-fn_mais button p, .st-key-fn_das_mais button p { color: #80631A !important; font-weight: 700 !important; }
 
 .fn-card { background: #fff; border: 1px solid #E7E2D6; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
 .fn-card h4 { font-size: .98rem !important; font-weight: 700 !important; color: var(--navy) !important; margin: 0 0 10px !important; padding: 0 !important; }

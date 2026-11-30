@@ -40,3 +40,4 @@ pytest
 httpx  # usado pelo TestClient do FastAPI nos testes
 anthropic>=0.50
 tzdata
+pypdfium2>=4.30

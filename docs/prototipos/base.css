@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap');
-:root{--navy:#0D1B2A;--navy2:#33507A;--gold:#C9A84C;--golddk:#9C7A22;--goldbg:#F6EDD3;--creme:#F8F6F1;--card:#fff;--borda:#E6E1D6;--txt:#1A202C;--txt2:#5F6B7A;--verde:#2F7D57;--verdebg:#E3F1E8;--azulbg:#E5ECF5}
+:root{--navy:#0D1B2A;--navy2:#33507A;--gold:#C9A84C;--golddk:#80631A;--goldbg:#F6EDD3;--creme:#F8F6F1;--card:#fff;--borda:#E6E1D6;--txt:#1A202C;--txt2:#5F6B7A;--verde:#2F7D57;--verdebg:#E3F1E8;--azulbg:#E5ECF5}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Source Sans 3',Inter,sans-serif;background:var(--creme);color:var(--txt);font-size:16px}
 .wrap{width:1280px;padding:40px 48px}

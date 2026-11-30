@@ -678,8 +678,8 @@ CSS_DETALHE = """
    margin-left:auto !important; background:#F7F5F0 !important; }
 [role="dialog"]:has(.pd-top) { background:#F7F5F0 !important; width:100% !important; max-width:100% !important; }
 [role="dialog"]:has(.pd-top) h2 { font-size:.78rem !important; letter-spacing:.14em; text-transform:uppercase;
-   color:#9C7A22 !important; font-weight:700 !important; }
-[role="dialog"]:has(.pd-top) h2 * { font-size:.78rem !important; color:#9C7A22 !important; font-weight:700 !important; }
+   color:#80631A !important; font-weight:700 !important; }
+[role="dialog"]:has(.pd-top) h2 * { font-size:.78rem !important; color:#80631A !important; font-weight:700 !important; }
 .pd-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
 .pd-ey { display:none; }
 h1.pd-tit { margin:0 !important; padding:0 !important; font-family:'Cormorant Garamond',Georgia,serif !important;
@@ -715,7 +715,7 @@ h1.pd-tit::after { content:""; display:block; width:40px; height:3px; border-rad
 .pd-res b.verde { color:#2F6B4F; }
 .pd-res span { font-size:.75rem; color:#5B6B80; }
 .st-key-pd_abas [data-testid="stButtonGroup"] { gap:6px; flex-wrap:wrap; }
-.st-key-pd_abas button { border-radius:999px !important; background:#ECE7DC !important; border:0 !important; min-height:36px; }
+.st-key-pd_abas button { border-radius:999px !important; background:#ECE7DC !important; border:0 !important; min-height:44px; }
 .st-key-pd_abas button p { color:#5B6B80 !important; font-weight:600 !important; }
 .st-key-pd_abas button[aria-checked="true"], .st-key-pd_abas button[kind*="Active"] { background:#fff !important;
        box-shadow:inset 0 -2px 0 #C9A84C, 0 1px 2px rgba(0,0,0,.06); }
@@ -1923,7 +1923,7 @@ def _css_wa():
 
 CSS_QUADRO = """
 <style>
-.pq-ey { font-size:.74rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#9C7A22; margin:0 0 4px; }
+.pq-ey { font-size:.74rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#80631A; margin:0 0 4px; }
 h1.pq-tit { margin:0 !important; padding:0 !important; font-family:'Cormorant Garamond',Georgia,serif !important;
             font-size:2.6rem !important; font-weight:600 !important; color:var(--navy) !important; line-height:1.15 !important; }
 h1.pq-tit::after { content:""; display:block; width:40px; height:3px; border-radius:2px; background:var(--gold); margin-top:8px; }
@@ -1957,11 +1957,11 @@ h1.pq-tit::after { content:""; display:block; width:40px; height:3px; border-rad
 [class*="pqa_"] button, [class*="pqa_"] a { background:transparent !important; border:0 !important; width:auto !important;
        padding:0 !important; min-height:28px !important; box-shadow:none !important; white-space:nowrap; }
 [class*="pqa_"] button p, [class*="pqa_"] a p, [class*="pqa_"] [data-testid="stIconMaterial"] {
-       color:#9C7A22 !important; font-weight:700 !important; font-size:.82rem !important; white-space:nowrap; }
+       color:#80631A !important; font-weight:700 !important; font-size:.82rem !important; white-space:nowrap; }
 [class*="pqa_"] button:hover p, [class*="pqa_"] a:hover p { color:var(--navy) !important; }
 [class*="st-key-wa_pqa_"] a::before { width:14px !important; height:14px !important; background-size:14px 14px !important; margin-right:5px !important; }
 .pq-vazio { font-size:.84rem; color:#5B6B80; padding:6px 4px; }
-.pq-mais a, .pq-mais { font-size:.82rem; color:#9C7A22 !important; font-weight:600; text-decoration:none !important; padding:2px 4px; }
+.pq-mais a, .pq-mais { font-size:.82rem; color:#80631A !important; font-weight:600; text-decoration:none !important; padding:2px 4px; }
 .pq-mais a:hover { color:var(--navy) !important; }
 .pq-nota { font-size:.84rem; color:#5B6B80; margin-top:12px; }
 .pq-secao { font-size:.74rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#4A5B73; margin:28px 0 10px; }

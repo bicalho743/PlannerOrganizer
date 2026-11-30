@@ -32,7 +32,7 @@ NAVY, GOLD, VERDE, VERMELHO, CINZA = "#0D1B2A", "#C9A84C", "#067647", "#B42318",
 
 CSS = """
 <style>
-.rl-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9C7A22; margin: 0 0 4px; }
+.rl-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #80631A; margin: 0 0 4px; }
 h1.rl-titulo { margin: 0 !important; padding: 0 !important; font-family: 'Cormorant Garamond', Georgia, serif !important;
                font-size: 2.75rem !important; font-weight: 600 !important; color: var(--navy) !important; line-height: 1.15 !important; }
 h1.rl-titulo::after { content: ""; display: block; width: 40px; height: 3px; border-radius: 2px; background: var(--gold); margin-top: 8px; }
@@ -206,7 +206,7 @@ def _grafico_entrou_gastou(serie):
                    f'<i class="e" style="height:{e / topo * 160:.0f}px"></i><i class="g" style="height:{g / topo * 160:.0f}px"></i>'
                    f'</span>{mes.split("/")[0] if len(serie) <= 12 else mes}</div>')
     return (f'<div class="rl-cht">{barras}</div><div class="rl-leg"><span><i style="background:var(--gold)"></i>'
-            '<span style="color:#9C7A22">entrou</span></span><span><i style="background:#D8D2C4"></i>gastou</span></div>')
+            '<span style="color:#80631A">entrou</span></span><span><i style="background:#D8D2C4"></i>gastou</span></div>')
 
 
 def _layout(fig, altura=320):

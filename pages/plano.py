@@ -15,7 +15,7 @@ from utils.rastreamento import onclick_checkout
 
 CSS = """
 <style>
-.pl-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9C7A22; margin: 0 0 4px; }
+.pl-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #80631A; margin: 0 0 4px; }
 h1.pl-titulo { margin: 0 !important; padding: 0 !important; font-family: 'Cormorant Garamond', Georgia, serif !important;
                font-size: 2.6rem !important; font-weight: 600 !important; color: var(--navy) !important; line-height: 1.15 !important; }
 h1.pl-titulo::after { content: ""; display: block; width: 40px; height: 3px; border-radius: 2px; background: var(--gold); margin-top: 8px; }
@@ -25,7 +25,7 @@ h1.pl-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 .pl-status .val { font-size: 1.45rem; font-weight: 700; color: var(--navy); margin: 6px 0 4px; }
 .pl-status .sub { font-size: .88rem; color: #5B6B80; line-height: 1.5; }
 .pl-status.alerta { border-color: #E8D5A3; background: #FBF6E6; }
-.pl-status.alerta .rot { color: #9C7A22; }
+.pl-status.alerta .rot { color: #80631A; }
 .pl-status.pro { background: var(--navy); border-color: var(--navy); }
 .pl-status.pro .rot { color: var(--gold); }
 .pl-status.pro .val { color: #fff; }

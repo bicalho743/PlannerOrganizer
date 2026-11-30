@@ -187,7 +187,7 @@ COR_BARRA = {"servico": "#0D1B2A", "compromisso": "#C9A84C", "pos": "#C9A84C", "
 
 CSS_NOVO = """
 <style>
-.ag-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9C7A22; margin: 0 0 4px; }
+.ag-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #80631A; margin: 0 0 4px; }
 h1.ag-titulo { margin: 0 !important; padding: 0 !important; font-family: 'Cormorant Garamond', Georgia, serif !important;
                font-size: 2.6rem !important; font-weight: 600 !important; color: var(--navy) !important; line-height: 1.15 !important; }
 h1.ag-titulo::after { content: ""; display: block; width: 40px; height: 3px; border-radius: 2px; background: var(--gold); margin-top: 8px; }
@@ -230,7 +230,7 @@ h1.ag-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 .ag-chip.pagar { background: #FBE9E7; color: #9B2C2C; }
 .ag-chip.mais { background: transparent; color: #5B6B80; padding-left: 2px; }
 .ag-dica { font-size: .78rem; color: #5B6B80; margin-top: 10px; }
-.ag-p-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9C7A22; }
+.ag-p-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #80631A; }
 .ag-p-dia { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.45rem; font-weight: 600; color: var(--navy); line-height: 1.15; margin: 2px 0; }
 .ag-p-res { font-size: .84rem; color: #5B6B80; margin-bottom: 8px; }
 .ag-pi { display: flex; gap: 12px; }
@@ -241,14 +241,14 @@ h1.ag-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 .ag-pi .t > span { display: block; font-size: .82rem; color: #5B6B80; overflow-wrap: anywhere; margin-top: 2px; }
 .ag-pi .v { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 [class*="st-key-agpi_"] { border-color: #E7E2D6 !important; border-radius: 12px !important; }
-.ag-lnk { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 4px 10px; width: 100%;
+.ag-lnk { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 4px 10px; width: 100%;
           border-radius: 8px; background: #fff; border: 1px solid #D5DBE3; color: var(--navy) !important; font-weight: 600;
           font-size: .82rem; text-decoration: none !important; box-sizing: border-box; text-align: center; line-height: 1.2; }
 .ag-lnk { gap: 7px; }
 .ag-lnk:hover { border-color: var(--gold); color: #7A5F0B !important; }
 .st-key-ag_painel [data-testid="stHorizontalBlock"] { flex-direction: row !important; flex-wrap: nowrap !important; gap: 8px !important; }
 .st-key-ag_painel [data-testid="stColumn"] { min-width: 0 !important; flex: 1 1 0 !important; width: auto !important; }
-.st-key-ag_painel .stButton > button { min-height: 38px; padding: 4px 8px; }
+.st-key-ag_painel .stButton > button { min-height: 44px; padding: 4px 8px; }
 .st-key-ag_painel .stButton > button p { font-size: .82rem; white-space: normal; line-height: 1.2; }
 .st-key-ag_filtro button[aria-checked="true"] { background: var(--navy) !important; border-color: var(--navy) !important; color: #fff !important; }
 .st-key-ag_filtro button[aria-checked="true"] p, .st-key-ag_filtro button[aria-checked="true"] * { color: #fff !important; }
@@ -271,7 +271,7 @@ h1.ag-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 .ag-chip svg { display: inline-block; vertical-align: -1px; margin-right: 3px; }
 .ag-cel.semana .ag-chip { word-break: normal; overflow-wrap: break-word; hyphens: auto; }
 .ag-pi { margin-bottom: 10px; }
-.ag-pi .h .ic { color: #9C7A22; display: inline-flex; }
+.ag-pi .h .ic { color: #80631A; display: inline-flex; }
 .st-key-ag_cal { container-type: inline-size; }
 @container (max-width: 560px) {
   .ag-mes { padding-bottom: 8px; line-height: 1.3; }

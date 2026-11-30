@@ -112,7 +112,7 @@ def _kpi(rotulo, valor, sub, destaque=False, tom=""):
 
 CSS = """
 <style>
-.ini-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9C7A22; margin: 0 0 4px; }
+.ini-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #80631A; margin: 0 0 4px; }
 h1.ini-titulo { margin: 0 !important; padding: 0 !important; font-family: 'Cormorant Garamond', Georgia, serif !important;
                 font-size: 2.6rem !important; font-weight: 600 !important; color: var(--navy) !important; line-height: 1.15 !important; }
 h1.ini-titulo::after { content: ""; display: block; width: 40px; height: 3px; border-radius: 2px; background: var(--gold); margin-top: 8px; }
@@ -131,7 +131,7 @@ h1.ini-titulo::after { content: ""; display: block; width: 40px; height: 3px; bo
 .ini-kpi.destaque .sub { color: #C8D1DC; }
 .ini-secao { display: flex; justify-content: space-between; align-items: baseline; font-size: .74rem; font-weight: 700;
              letter-spacing: .14em; text-transform: uppercase; color: #4A5B73; margin: 4px 0 10px; }
-.ini-secao span { letter-spacing: 0; text-transform: none; font-size: .86rem; color: #9C7A22; }
+.ini-secao span { letter-spacing: 0; text-transform: none; font-size: .86rem; color: #80631A; }
 [class*="st-key-inifz_"] { background: #fff; border-radius: 14px !important; border-color: #E7E2D6 !important; }
 .ini-item { display: flex; gap: 14px; align-items: center; min-width: 0; }
 .ini-ic { flex: none; width: 40px; height: 40px; border-radius: 10px; background: #F6EDD3; color: #7A5F0B;
@@ -143,13 +143,13 @@ h1.ini-titulo::after { content: ""; display: block; width: 40px; height: 3px; bo
 [class*="st-key-inifz_"] [data-testid="stColumn"] [data-testid="stHorizontalBlock"] { flex-direction: row !important; flex-wrap: nowrap !important; gap: 6px !important; }
 [class*="st-key-inifz_"] [data-testid="stColumn"] [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; }
 [class*="st-key-inifz_"] [data-testid="stColumn"] [data-testid="stColumn"]:not(:first-child) { flex: 0 0 40px !important; }
-[class*="st-key-inifz_"] .stButton > button { min-height: 38px; }
+[class*="st-key-inifz_"] .stButton > button { min-height: 44px; }
 [class*="st-key-inifz_"] .stButton > button p { white-space: nowrap; }
 .ini-txt b { color: var(--navy); font-size: .98rem; overflow-wrap: anywhere; }
 .ini-txt .det { display: block; font-size: .84rem; color: #5B6B80; margin-top: 2px; overflow-wrap: anywhere; }
 .ini-atraso { color: #B42318 !important; font-weight: 600; }
 .ini-ok { background: #fff; border: 1px solid #E7E2D6; color: #2F6B4F; border-radius: 14px; padding: 16px 18px; font-weight: 600; }
-.ini-wa { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 4px 12px; width: 100%;
+.ini-wa { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 4px 12px; width: 100%;
           border-radius: 8px; background: #fff; border: 1px solid #D5DBE3; color: var(--navy) !important; font-weight: 600;
           font-size: .84rem; text-decoration: none !important; box-sizing: border-box; text-align: center; line-height: 1.2; }
 .ini-wa { gap: 7px; }
@@ -181,7 +181,7 @@ h1.ini-titulo::after { content: ""; display: block; width: 40px; height: 3px; bo
                 font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .ini-passo .n.ok { background: #E3F1E8; color: #2F6B4F; }
 .ini-passo .n.prox { background: var(--gold); color: var(--navy); }
-[class*="st-key-ini_links"] button, [class*="st-key-ini_links"] button p { color: #9C7A22 !important; font-weight: 700 !important; }
+[class*="st-key-ini_links"] button, [class*="st-key-ini_links"] button p { color: #80631A !important; font-weight: 700 !important; }
 [class*="st-key-ini_links"] .stButton { display: flex; justify-content: flex-end; }
 .st-key-ini_links_mais .stButton { justify-content: flex-start; }
 .st-key-ini_links3 .stButton { justify-content: center; }
@@ -247,7 +247,7 @@ def _funil_html(sit, dias):
 
 
 def _linha_agenda(i):
-    hora = esc(i["hora"]) if i["hora"] else (f'<span style="color:#9C7A22">{icone("servico" if i["tipo"] == "servico" else "visita", 18)}</span>')
+    hora = esc(i["hora"]) if i["hora"] else (f'<span style="color:#80631A">{icone("servico" if i["tipo"] == "servico" else "visita", 18)}</span>')
     extra = pilula(i.get("status")) if i["tipo"] == "servico" and i.get("status") else ""
     if i["valor"]:
         extra = f'<b style="white-space:nowrap">{fmt_brl(i["valor"])}</b>'

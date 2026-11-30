@@ -1484,6 +1484,25 @@ async def pdf_venda(venda_id: int, uid: str = Depends(verify_firebase_token)):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@api.get("/propostas/{proposta_id}/imagem")
+async def proposta_imagem(proposta_id: int, uid: str = Depends(verify_firebase_token)):
+    """1ª página do PDF da proposta (o mesmo desenho do site, com prazo e equipe) em PNG, para a tela de parabéns.
+    Fora de /pdf/ de propósito: só olhar a imagem não conta como "primeiro PDF" no funil."""
+    from fastapi.responses import Response
+    from utils.pdf_imagem import primeira_pagina_png
+    from utils.propostas_helper import gerar_pdf_cliente_proposta
+    ok, msg, caminho = gerar_pdf_cliente_proposta(get_db(uid), proposta_id, tipo_documento="proposta")
+    if not ok or not caminho:
+        raise HTTPException(status_code=404, detail=msg or "Proposta não encontrada.")
+    try:
+        png = primeira_pagina_png(caminho)
+    finally:
+        try:
+            os.remove(caminho)
+        except Exception:
+            pass
+    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
+
 @api.get("/pdf/proposta/{proposta_id}/comercial")
 async def pdf_proposta_comercial(proposta_id: int, uid: str = Depends(verify_firebase_token)):
     """Gera PDF de Proposta Comercial — usa layout de fechamento com dados da proposta."""
@@ -2040,6 +2059,63 @@ async def put_onboarding(request: Request, uid: str = Depends(verify_firebase_to
     if not get_db(uid).salvar_onboarding(limpos):
         raise HTTPException(status_code=404, detail="Perfil não encontrado.")
     return {"ok": True}
+
+@api.get("/onboarding/opcoes")
+async def onboarding_opcoes():
+    """Listas do onboarding do app (as mesmas do site). Pública: o app pergunta antes de a conta existir."""
+    from utils import onboarding_conta as oc
+    return {"tipos": oc.TIPOS, "ambientes": oc.AMB_ORGANIZACAO, "comodos": oc.COMODOS_MUDANCA,
+            "cores": oc.CORES, "formais": oc.FORMAIS, "padrao": oc.novo()}
+
+@api.post("/onboarding/calcular")
+async def onboarding_calcular(request: Request):
+    """Hora e preço do onboarding (mesma conta do site, utils/onboarding_conta). Pública e sem gravar nada."""
+    from utils import onboarding_conta as oc
+    try:
+        dados = await request.json()
+    except Exception:
+        dados = {}
+    return oc.calcular(oc.normalizar(dados if isinstance(dados, dict) else {}))
+
+_PREVIA_USOS: dict = {}
+
+@api.post("/onboarding/previa")
+async def onboarding_previa(request: Request):
+    """Imagem da proposta de verdade antes da conta (passo da cor do onboarding). Pública, não grava nada;
+    no máximo 40 por minuto por endereço."""
+    from fastapi.responses import Response
+    from utils import onboarding_conta as oc
+    import time as _t
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "") or "?").split(",")[0].strip()
+    agora = _t.time()
+    usos = [x for x in _PREVIA_USOS.get(ip, []) if agora - x < 60]
+    if len(usos) >= 40:
+        raise HTTPException(status_code=429, detail="Muitas prévias seguidas. Espere um minuto.")
+    _PREVIA_USOS[ip] = usos + [agora]
+    if len(_PREVIA_USOS) > 5000:
+        _PREVIA_USOS.clear()
+    try:
+        dados = await request.json()
+    except Exception:
+        dados = {}
+    o = oc.normalizar(dados if isinstance(dados, dict) else {})
+    if not oc.orcamento(o) and not o.get("valor"):
+        raise HTTPException(status_code=422, detail="Marque pelo menos um ambiente.")
+    return Response(oc.previa_png(o), media_type="image/png", headers={"Cache-Control": "no-store"})
+
+@api.post("/onboarding/concluir")
+async def onboarding_concluir(request: Request, uid: str = Depends(verify_firebase_token)):
+    """Conta nova do app: grava o que ela montou no onboarding (Precificação, perfil, cliente e a 1ª proposta).
+    Conta que já tem propostas devolve {"gravado": false} sem mexer em nada."""
+    from utils import onboarding_conta as oc
+    try:
+        dados = await request.json()
+    except Exception:
+        dados = {}
+    if _em_modo_consulta(uid):
+        return {"gravado": False}
+    resumo = oc.gravar(get_db(uid), oc.normalizar(dados if isinstance(dados, dict) else {}), "app_onboarding_v2")
+    return {"gravado": bool(resumo), **(resumo or {})}
 
 # ── WEBHOOK STRIPE ────────────────────────────────────────────────────────────
 

@@ -23,7 +23,7 @@ WHATSAPP_SVG = (
 
 _BTN_BASE = (
     "display:flex;align-items:center;justify-content:center;gap:7px;"
-    "border-radius:8px;padding:8px 12px;min-height:38px;box-sizing:border-box;"
+    "border-radius:8px;padding:8px 12px;min-height:44px;box-sizing:border-box;"
     "font-size:0.85rem;font-weight:600;font-family:inherit;"
 )
 

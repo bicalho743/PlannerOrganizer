@@ -521,7 +521,7 @@ _IC_CANCEL = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
 
 CSS = """
 <style>
-.vd-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9C7A22; margin: 0 0 4px; }
+.vd-eyebrow { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #80631A; margin: 0 0 4px; }
 h1.vd-titulo { margin: 0 !important; padding: 0 !important; font-family: 'Cormorant Garamond', Georgia, serif !important;
                font-size: 2.6rem !important; font-weight: 600 !important; color: var(--navy) !important; line-height: 1.15 !important; }
 h1.vd-titulo::after { content: ""; display: block; width: 40px; height: 3px; border-radius: 2px; background: var(--gold); margin-top: 8px; }
@@ -529,7 +529,7 @@ h1.vd-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 .st-key-vd_acoes { padding-top: 44px; }
 .st-key-vd_acoes [data-testid="stHorizontalBlock"] { flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; justify-content: flex-end; gap: 10px !important; }
 .st-key-vd_acoes [data-testid="stColumn"] { width: auto !important; min-width: 0 !important; flex: 0 1 auto !important; }
-.st-key-vd_produtos button, .st-key-vd_produtos button p { color: #9C7A22 !important; font-weight: 700 !important; white-space: nowrap; }
+.st-key-vd_produtos button, .st-key-vd_produtos button p { color: #80631A !important; font-weight: 700 !important; white-space: nowrap; }
 .st-key-cta_vd_nova .stButton > button { min-height: 46px; padding: 0 20px; border-radius: 10px; white-space: nowrap; }
 .vd-kpis { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; gap: 12px; margin: 18px 0 22px; }
 .vd-kpi { background: #fff; border: 1px solid #E7E2D6; border-radius: 16px; padding: 18px 20px; min-width: 0; }
@@ -564,7 +564,7 @@ h1.vd-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 .st-key-vd_cab_lista [data-testid="stColumn"] { height: auto !important; }
 .st-key-vd_situacao [data-testid="stButtonGroup"] > div { gap: 6px; flex-wrap: wrap; }
 .st-key-vd_situacao button { border-radius: 999px !important; border: 1px solid #E7E2D6 !important; background: #fff !important;
-                             min-height: 30px !important; padding: 2px 12px !important; }
+                             min-height: 40px !important; padding: 2px 12px !important; }
 .st-key-vd_situacao button p { font-size: .82rem !important; font-weight: 600 !important; color: #5B6B80 !important; }
 .st-key-vd_situacao button[aria-checked="true"] { background: var(--navy) !important; border-color: var(--navy) !important; }
 .st-key-vd_situacao button[aria-checked="true"] p { color: #fff !important; }
@@ -586,7 +586,7 @@ h1.vd-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 .st-key-vd_compra_btn .stButton > button p { font-weight: 700 !important; }
 .st-key-vd_compra_btn .stButton > button:hover { border-color: var(--gold) !important; }
 .st-key-vd_filtros [data-testid="stHorizontalBlock"] { align-items: flex-end; }
-.st-key-vd_mais button, .st-key-vd_mais button p { color: #9C7A22 !important; font-weight: 700 !important; }
+.st-key-vd_mais button, .st-key-vd_mais button p { color: #80631A !important; font-weight: 700 !important; }
 .st-key-vd_corpo > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] { align-items: flex-start; }
 .vd-aviso { color: #5B6B80; font-size: .8rem; margin-top: 4px; }
 [class*="st-key-kcard_vdr_"] { container-type: inline-size; }

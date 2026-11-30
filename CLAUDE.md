@@ -57,6 +57,20 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   (INITIAL_PURCHASE/RENEWAL em BRL; CANCELLATION por reembolso estorna).
 - Administração (aprovar, Pix do mês, marcar pago) aparece para os e-mails em `ADMIN_EMAILS` (variável no Render).
 
+## Onboarding igual no site e no app (30/11/2026)
+- Contas e gravação em `utils/onboarding_conta.py` (sem Streamlit): o site (`utils/onboarding_novo.py`) e o app usam as
+  mesmas. API: `GET /onboarding/opcoes` e `POST /onboarding/calcular` (públicas, sem gravar) e `POST /onboarding/concluir`
+  (com login; conta que já tem proposta não muda). Tela final nos dois: "Parabéns! Sua primeira proposta foi criada".
+- Imagem da proposta de verdade: `POST /onboarding/previa` (pública, PNG, 40/min por IP; `onboarding_conta.previa_png`) no
+  passo da cor, antes da conta; `GET /propostas/{id}/imagem` (com login) na tela de parabéns. PDF → PNG por `utils/pdf_imagem.py`
+  (pacote `pypdfium2`). A imagem fica fora de /pdf/ para não contar como "primeiro PDF" no funil.
+- Mensagem do WhatsApp da proposta sem o preço (`utils/nova_proposta.mensagem_whatsapp`).
+- Revisão de UX do site (30/11): dourado de texto `#80631A` no lugar de `#9C7A22` (contraste); botões com no mínimo 44 px
+  (`.streamlit/style.css` e as regras de cada página); abas/filtros (`stButtonGroup`) com 40 px no celular.
+- "Já tenho o meu preço" (personal experiente): no passo 2 ela escolhe por hora ou por diária e o valor só tocando
+  (`onboarding_conta.PRECOS_RAPIDOS`/`PRECO_LIMITES`, sem erro de digitação). A renda do mês é calculada ao contrário para a
+  hora sugerida da Precificação ser a hora dela; quem cobra por diária recebe diária × dias inteiros + assistentes.
+
 ## Login e downloads do site (25/11/2026)
 - Login guardado num cookie assinado `po_sessao` (`utils/sessao_cookie.py`, HMAC com SESSAO_SEGREDO ou derivado da
   DATABASE_URL, 30 dias): recarregar e publicar não desconectam. Sair chama `sessao_cookie.sair()` (limpa usuario_id e o cookie).
