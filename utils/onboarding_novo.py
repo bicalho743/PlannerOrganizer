@@ -460,7 +460,7 @@ def _tela_marca(o):
         _previa(o)
     o["ok_whats"] = st.checkbox("Quero receber dicas e ajuda do Planner pelo WhatsApp (pode sair quando quiser)",
                                 value=o["ok_whats"], key="ob_ok_zap")
-    if st.button("Gostei, quero baixar", key="ob_marca_ok", type="primary", use_container_width=True):
+    if st.button("Entre para baixar o Planner", key="ob_marca_ok", type="primary", use_container_width=True):
         salvar_rascunho(o)
         st.query_params["onb"] = o["token"]
         _evento("onboarding_proposta_pronta")
