@@ -29,7 +29,13 @@ COMPLEXIDADE = {"Leve": 0.8, "Média": 1.0, "Pesada (muito acúmulo)": 1.3}
 # Tipos de serviço (mesmas chaves do onboarding do site): na mudança o volume vem das caixas
 TIPOS_SERVICO = {"organizacao": ("Organização", "Ambientes da casa"),
                  "pre": ("Pré-mudança", "Embalar e inventariar"),
-                 "pos": ("Pós-mudança", "Desembalar e organizar")}
+                 "pos": ("Pós-mudança", "Desembalar e organizar a casa nova")}
+
+
+def por_ambientes(tipo):
+    """Organização e pós-mudança são calculadas pelos ambientes (horas de cada um); só a pré-mudança é por caixas
+    (decisão da dona, 30/11/2026: pós-mudança já é organização)."""
+    return tipo != "pre"
 
 # Caixas de partida por cômodo na mudança (ajustáveis na proposta)
 CAIXAS_POR_COMODO = {"Cozinha": 12, "Quarto de casal": 10, "Sala": 8, "Quarto infantil": 6, "Banheiros": 2,
@@ -155,7 +161,8 @@ def orcamento_completo(p, tipo="organizacao", *, horas_ambientes=0.0, caixas=0, 
     import math
     horas_dia = float(p.get("horas_dia") or 0) or 6.0
     pessoas = 1 + max(int(assistentes or 0), 0)
-    if tipo in ("pre", "pos"):
+    # pós-mudança sem ambientes mas com caixas: app antigo (até a 1.0.23) ainda manda por caixas
+    if not por_ambientes(tipo) or (tipo == "pos" and not float(horas_ambientes or 0) and int(caixas or 0) > 0):
         por_dia = float(p.get(f"caixas_dia_{tipo}") or 0) or 15.0
         horas = max(int(caixas or 0), 0) / por_dia * horas_dia
     else:

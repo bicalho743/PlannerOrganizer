@@ -326,9 +326,9 @@ def _tela_orcamento(o):
                     horizontal=True, key="ob_tipo", label_visibility="collapsed")
     if tipo != o["tipo"]:
         o["tipo"], o["amb"], o["valor"], o["amb_horas"] = tipo, {}, None, {}
-    lista = AMB_ORGANIZACAO if o["tipo"] == "organizacao" else COMODOS_MUDANCA
+    lista = AMB_ORGANIZACAO if conta.por_ambientes(o["tipo"]) else COMODOS_MUDANCA
     st.markdown('<p class="ob-p" style="margin-top:6px">' + ("Quais ambientes? Marque a quantidade."
-                if o["tipo"] == "organizacao" else "Quais cômodos entram na mudança?") + "</p>",
+                if conta.por_ambientes(o["tipo"]) else "Quais cômodos entram na mudança?") + "</p>",
                 unsafe_allow_html=True)
     cols = st.columns(2)
     for i, a in enumerate(lista):

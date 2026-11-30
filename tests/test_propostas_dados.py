@@ -32,8 +32,8 @@ def test_observacoes_escondidas_nao_vao_para_a_descricao():
 
 
 def test_mudanca_sem_comodos():
-    txt = d.montar_descricao("pos", [], caixas=40, dias=3)
-    assert txt.startswith("Pós-mudança. Volume estimado: 40 caixas.")
+    txt = d.montar_descricao("pre", [], caixas=40, dias=3)
+    assert txt.startswith("Pré-mudança. Volume estimado: 40 caixas.")
     assert ambientes_da_descricao(txt) == []
 
 

@@ -643,7 +643,7 @@ def _secao_equipe(proj, p, tipo, n):
     with st.container(key="pc_sec_equipe"):
         _md(_sec(n, "Equipe e custos", "Quem vai com você e o que entra no preço."))
         compl = 1.0
-        if tipo == "organizacao":
+        if pr.por_ambientes(tipo):
             _md('<div class="pc-rot">Complexidade</div>')
             opcoes = list(pr.COMPLEXIDADE)
             st.session_state.setdefault("_pc_compl_ult", proj["compl"])
@@ -703,7 +703,7 @@ def _painel_projeto(o, p, tipo, qtd_amb, prefill):
     lns = "".join(f'<div class="pc-ln"><span>{a}</span><b>{b}</b></div>' for a, b in linhas)
     lns += f'<div class="pc-ln"><span>Fica para você</span><b class="ouro">{_r(o["fica_para_voce"])}</b></div>'
     if vazio:
-        sub = ("Toque em um ambiente para ver o preço" if tipo == "organizacao"
+        sub = ("Toque em um ambiente para ver o preço" if pr.por_ambientes(tipo)
                else "Informe as caixas para ver o preço")
     else:
         sub = f'sinal de {_r(o["sinal"])} ({float(p.get("sinal_pct") or 0):g}%)'
@@ -713,7 +713,7 @@ def _painel_projeto(o, p, tipo, qtd_amb, prefill):
         with st.container(key="cta_pc_proposta"):
             criar = st.button("Criar proposta com este valor", key="pc_criar", use_container_width=True,
                               disabled=vazio)
-    if tipo == "organizacao":
+    if pr.por_ambientes(tipo):
         primeiro = (str(qtd_amb), "ambiente" if qtd_amb == 1 else "ambientes")
     else:
         primeiro = (str(o["caixas"]), "caixa" if o["caixas"] == 1 else "caixas")
@@ -744,7 +744,7 @@ def _aba_projeto(p):
                         st.rerun()
         tipo = proj["tipo"]
         horas_amb, qtd_amb, caixas, mats = 0.0, 0, 0, []
-        if tipo == "organizacao":
+        if pr.por_ambientes(tipo):
             horas_amb, qtd_amb = _secao_ambientes(proj, 2)
             compl = _secao_equipe(proj, p, tipo, 3)
         else:
@@ -755,7 +755,7 @@ def _aba_projeto(p):
     o = pr.orcamento_completo(p, tipo, horas_ambientes=horas_amb, caixas=caixas, complexidade=compl,
                               assistentes=proj["assistentes"], km=proj["km"], outros=proj["outros"],
                               materiais_escolhidos=mats, dias_assistente=proj.get("dias_assist") or None)
-    if tipo == "organizacao":
+    if pr.por_ambientes(tipo):
         nomes = AMBIENTES + proj["extras"]
         ambientes = {a: int(proj["qtd"][a]) for a in nomes if int(proj["qtd"].get(a, 0)) > 0}
     else:

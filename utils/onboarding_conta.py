@@ -19,6 +19,7 @@ AMB_ORGANIZACAO = ["Cozinha", "Closet / guarda-roupa", "Quarto de casal", "Quart
 COMODOS_MUDANCA = ["Cozinha", "Sala", "Quarto de casal", "Quarto infantil", "Banheiro", "Área de serviço",
                    "Escritório"]
 TIPOS = {"organizacao": "Organização", "pre": "Pré-mudança", "pos": "Pós-mudança"}
+por_ambientes = pr.por_ambientes
 FORMAIS = {"mei": "MEI", "simples": "Simples Nacional", "nao": "Ainda não sou formalizada"}
 CLIENTE_EXEMPLO = "Cliente de exemplo"
 # "Já tenho o meu preço": ela escolhe como cobra e o valor só tocando (sem digitar)
@@ -60,7 +61,7 @@ def normalizar(dados):
     o["horas"] = _f(d.get("horas"), o["horas"], 1, 14)
     o["formal"] = d.get("formal") if d.get("formal") in FORMAIS else "mei"
     o["tipo"] = d.get("tipo") if d.get("tipo") in TIPOS else "organizacao"
-    lista = AMB_ORGANIZACAO if o["tipo"] == "organizacao" else COMODOS_MUDANCA
+    lista = AMB_ORGANIZACAO if por_ambientes(o["tipo"]) else COMODOS_MUDANCA
     o["amb"] = {a: int(_f(q, 0, 0, 9)) for a, q in (d.get("amb") or {}).items() if a in lista and _f(q, 0) > 0}
     # horas de cada ambiente ajustadas por ela (− / + de 1 h); sem ajuste vale o padrão da Precificação
     o["amb_horas"] = {a: float(int(_f(h, 0, 1, 16))) for a, h in (d.get("amb_horas") or {}).items()
@@ -109,7 +110,7 @@ def parametros(o):
 
 def horas_padrao(tipo, ambiente):
     """Horas de trabalho de um ambiente (as da Precificação); na mudança, por cômodo."""
-    if tipo == "organizacao":
+    if por_ambientes(tipo):
         return pr.AMBIENTES_PADRAO.get(ambiente, 3.0)
     return pr.AMBIENTES_PADRAO["Mudança (por cômodo)"]
 
@@ -145,7 +146,7 @@ def descricao(o):
     dias = r.get("dias_no_local") or 0
     n = int(o["assist"] or 0)
     equipe = f"com {n} assistente{'s' if n > 1 else ''}" if n else "atendimento individual"
-    base = TIPOS[o["tipo"]] + (" de " + itens if o["tipo"] == "organizacao" and itens else
+    base = TIPOS[o["tipo"]] + (" de " + itens if por_ambientes(o["tipo"]) and itens else
                                (": " + itens if itens else ""))
     return f"{base}. Prazo estimado: {max(1, math.ceil(dias))} dia(s), {equipe}."
 
@@ -164,7 +165,7 @@ def calcular(o):
     p = parametros(o)
     hora = pr.hora_sugerida(p)
     r = orcamento(o)
-    lista = AMB_ORGANIZACAO if o["tipo"] == "organizacao" else COMODOS_MUDANCA
+    lista = AMB_ORGANIZACAO if por_ambientes(o["tipo"]) else COMODOS_MUDANCA
     out = {"horas_por_ambiente": {a: horas_de(o, a) for a in lista}, "hora": round(hora), "diaria": round(hora * p["horas_dia"]), "hora_minima": round(pr.hora_minima(p)),
            "orcamento": None, "modo": o.get("modo"), "renda": round(p["renda_desejada"])}
     if r:

@@ -64,8 +64,13 @@ def opcoes(p):
     }
 
 
+def _antigo_pos(o):
+    """App até a 1.0.23: pós-mudança vinha por caixas (sem ambientes). Continua valendo para quem não atualizou."""
+    return o["tipo"] == "pos" and not o["amb"] and (o["caixas_total"] or o["comodos"] or o["m2"])
+
+
 def _caixas(o):
-    if o["tipo"] == "organizacao":
+    if pr.por_ambientes(o["tipo"]) and not _antigo_pos(o):
         return 0
     if o["modo"] == "total":
         return o["caixas_total"]
@@ -75,7 +80,7 @@ def _caixas(o):
 
 
 def _itens(o):
-    if o["tipo"] == "organizacao":
+    if pr.por_ambientes(o["tipo"]) and not _antigo_pos(o):
         return list(o["amb"].items())
     if o["modo"] == "comodo":
         return list(o["comodos"].items())
@@ -94,7 +99,7 @@ def _materiais(o, p):
 def calcular(o, p):
     o = normalizar(o)
     horas = 0.0
-    if o["tipo"] == "organizacao":
+    if pr.por_ambientes(o["tipo"]):
         horas = sum((o["amb_horas"].get(n) or AMBIENTES.get(n, 3.0)) * q for n, q in o["amb"].items())
     mats = _materiais(o, p)
     r = pr.orcamento_completo(p, o["tipo"], horas_ambientes=horas, caixas=_caixas(o),

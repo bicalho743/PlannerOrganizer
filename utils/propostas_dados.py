@@ -141,7 +141,7 @@ def montar_descricao(tipo, itens, caixas=0, dias=1, assistentes=0, materiais=Non
     na lista "O que está incluído" ("Organização de Cozinha, Sala (2). Prazo ..."). Com materiais ou observações
     sai como texto corrido ("Pré-mudança. Cômodos: ... "), que o PDF mostra inteiro em "Descrição do serviço"."""
     rotulo = pr.TIPOS_SERVICO.get(tipo, pr.TIPOS_SERVICO["organizacao"])[0]
-    org = tipo not in ("pre", "pos")
+    org = pr.por_ambientes(tipo)
     n = max(int(assistentes or 0), 0)
     equipe = f"com {n} assistente{'s' if n > 1 else ''}" if n else "atendimento individual"
     prazo = f"Prazo estimado: {max(int(dias or 0), 1)} dia(s), {equipe}."

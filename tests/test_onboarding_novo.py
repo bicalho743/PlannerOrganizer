@@ -171,3 +171,23 @@ def test_ajustar_horas_do_ambiente():
     assert o["amb_horas"] == {"Cozinha": 9.0, "Sala / estante": 16.0}
     c = oc.calcular(o)
     assert c["orcamento"]["horas_total"] == 9 and c["orcamento"]["sugerido"] > base["orcamento"]["sugerido"]
+
+
+def test_pos_mudanca_pelos_ambientes():
+    """Pós-mudança já é organização: calculada pelos ambientes, como a organização (decisão de 30/11/2026)."""
+    p = dict(pr.PADROES)
+    pos = pr.orcamento_completo(p, "pos", horas_ambientes=6, caixas=99)
+    org = pr.orcamento_completo(p, "organizacao", horas_ambientes=6)
+    assert pos["total"] == org["total"]
+    pre = pr.orcamento_completo(p, "pre", caixas=30)
+    assert pre["total"] > 0
+
+
+def test_pos_mudanca_app_antigo_por_caixas():
+    """Quem ainda está na 1.0.23 manda a pós-mudança por caixas: continua calculando."""
+    from utils import orcamento_app as oa
+    p = dict(pr.PADROES)
+    velho = oa.calcular({"tipo": "pos", "modo": "comodo", "comodos": {"Cozinha": 12, "Sala": 8}}, p)
+    assert velho["total_calculado"] > 0 and velho["caixas"] == 20
+    novo = oa.calcular({"tipo": "pos", "amb": {"Cozinha": 1}}, p)
+    assert novo["total_calculado"] > 0 and novo["caixas"] == 0 and "Cozinha" in novo["descricao"]

@@ -114,7 +114,7 @@ def aplicar_prefill(pf):
     amb = {str(k): int(v or 0) for k, v in (pf.get("ambientes") or {}).items() if int(v or 0) > 0}
     caixas = int(pf.get("caixas") or 0)
     o["amb_horas"] = {str(k): float(v) for k, v in (pf.get("horas_ambientes") or {}).items() if v}
-    if tipo == "organizacao":
+    if pr.por_ambientes(tipo):
         for nome, q in amb.items():
             if nome in AMBIENTES:
                 o["amb"][nome] = q
@@ -160,7 +160,7 @@ def horas_ambiente(o, nome):
 
 
 def caixas(o):
-    if o["tipo"] == "organizacao":
+    if pr.por_ambientes(o["tipo"]):
         return 0
     if o["modo"] == "total":
         return int(o["caixas_total"] or 0)
@@ -171,7 +171,7 @@ def caixas(o):
 
 def itens(o):
     """[(nome, quantidade)] dos ambientes (organização) ou dos cômodos (mudança por cômodo)."""
-    if o["tipo"] == "organizacao":
+    if pr.por_ambientes(o["tipo"]):
         return [(n, q) for n, q in o["amb"].items() if q]
     if o["modo"] == "comodo":
         return [(n, q) for n, q in list(o["comodos"].items()) + list(o["com_extra"].items()) if q]
@@ -188,7 +188,7 @@ def materiais_escolhidos(o, p):
 
 
 def calculo(o, p):
-    horas = sum(horas_ambiente(o, n) * q for n, q in o["amb"].items() if q) if o["tipo"] == "organizacao" else 0.0
+    horas = sum(horas_ambiente(o, n) * q for n, q in o["amb"].items() if q) if pr.por_ambientes(o["tipo"]) else 0.0
     return pr.orcamento_completo(p, o["tipo"], horas_ambientes=horas, caixas=caixas(o),
                                  complexidade=pr.COMPLEXIDADE.get(o["complexidade"], 1.0), assistentes=o["assist"],
                                  km=o["km"], outros=o["outros"], materiais_escolhidos=materiais_escolhidos(o, p),
@@ -459,7 +459,7 @@ def _iniciais(nome):
 def _resumos(o, r, p, cli):
     """Linha de baixo de cada passo já feito."""
     tipo = pr.TIPOS_SERVICO[o["tipo"]][0]
-    if o["tipo"] == "organizacao":
+    if pr.por_ambientes(o["tipo"]):
         n = sum(q for _, q in itens(o))
         serv = f"{tipo} · {n} ambiente{'s' if n != 1 else ''}"
     else:
@@ -540,7 +540,7 @@ def _painel(o, r, p):
     if not r["total"]:
         html += '<div class="ln"><span>Escolha o que entra no serviço para ver o valor.</span></div>'
     html += "</div>"
-    if o["tipo"] == "organizacao":
+    if pr.por_ambientes(o["tipo"]):
         n_amb = sum(q for _, q in itens(o))
         mini = [(f"{round(r['horas'], 1):g}".replace(".", ","), "horas de trabalho"), (dias, "dias de serviço"), (r["pessoas"], "pessoas por dia"),
                 (n_amb, "ambientes")]
@@ -657,7 +657,7 @@ def _passo_servico(o, p, r):
                 st.session_state.current_page = "Precificacao"
                 st.rerun()
 
-    if o["tipo"] == "organizacao":
+    if pr.por_ambientes(o["tipo"]):
         sec = _secao(2, "Quais ambientes?", "Escolha a quantidade de cada um. As horas vêm da sua experiência "
                      "(ajuste em Precificação).", "amb")
         with sec:
@@ -882,7 +882,7 @@ def _previa(o, r, p, cli, perfil):
     tipo = pr.TIPOS_SERVICO[o["tipo"]][0]
     dias = max(r["dias"], 1)
     its = itens(o)
-    if o["tipo"] == "organizacao":
+    if pr.por_ambientes(o["tipo"]):
         lista = dados.juntar([f"{n} ({q})" if q > 1 else n for n, q in its]) or "ambientes a combinar"
         serv = f"{tipo}: {lista}"
     else:
