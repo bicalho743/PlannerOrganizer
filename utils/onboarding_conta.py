@@ -31,7 +31,7 @@ def novo():
     return {"passo": "inicio", "nome": "", "empresa": "", "renda": pr.PADROES["renda_desejada"],
             "dias": int(pr.PADROES["dias_mes"]), "horas": float(pr.PADROES["horas_dia"]), "formal": "mei",
             "tipo": "organizacao", "amb": {}, "assist": 0, "cliente": "", "tel_cliente": "", "valor": None,
-            "sinal_pct": 50, "cor": "Verde", "whatsapp": "", "ok_whats": False, "email": "",
+            "sinal_pct": 20, "cor": "Verde", "whatsapp": "", "ok_whats": False, "email": "",
             "modo": "calcular", "cobra": "hora", "preco": 0, "amb_horas": {}}
 
 
@@ -70,7 +70,7 @@ def normalizar(dados):
     o["tel_cliente"] = str(d.get("tel_cliente") or "").strip()[:30]
     v = _f(d.get("valor"), 0, 0, 500000)
     o["valor"] = v or None
-    o["sinal_pct"] = int(_f(d.get("sinal_pct"), 50, 0, 100))
+    o["sinal_pct"] = int(_f(d.get("sinal_pct"), 20, 0, 100))
     o["cor"] = d.get("cor") if d.get("cor") in CORES else "Verde"
     o["whatsapp"] = str(d.get("whatsapp") or "").strip()[:30]
     o["ok_whats"] = bool(d.get("ok_whats"))

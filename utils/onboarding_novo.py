@@ -391,7 +391,7 @@ def _tela_cliente(o):
     valor = c1.number_input("Valor da proposta (R$)", 0.0, 500000.0, float(_valor(o)), 10.0, key="ob_valor",
                             format="%.0f", help=f"Sugerido: {_brl(r.get('sugerido'))}")
     o["valor"] = valor if abs(valor - float(r.get("sugerido") or 0)) > 0.5 else None
-    o["sinal_pct"] = c2.number_input("Sinal na aprovação (%)", 0, 100, int(o["sinal_pct"]), 10, key="ob_sinal")
+    o["sinal_pct"] = c2.number_input("Sinal na aprovação (%)", 0, 100, int(o["sinal_pct"]), 5, key="ob_sinal")
     if st.button("Ver minha proposta", key="ob_cli_ok", type="primary", use_container_width=True):
         if not (o["cliente"] or "").strip():
             o["cliente"] = CLIENTE_EXEMPLO

@@ -109,7 +109,7 @@ def test_app_calcula_igual_ao_site():
     c = oc.calcular(oc.normalizar(o))
     assert c["orcamento"]["sugerido"] == ob.orcamento(o)["sugerido"]
     assert c["hora"] == round(pr.hora_sugerida(ob.parametros(o)))
-    assert c["orcamento"]["sinal"] == round(c["orcamento"]["valor"] * 0.5, 2)
+    assert c["orcamento"]["sinal"] == round(c["orcamento"]["valor"] * 0.2, 2)
 
 
 def test_app_normaliza_entrada_ruim():
