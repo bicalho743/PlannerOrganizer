@@ -6,6 +6,10 @@ mesmo preço e gravarem a mesma coisa na conta nova.
 O rascunho `o` tem: nome, empresa, renda, dias, horas, formal (mei|simples|nao), tipo (organizacao|pre|pos),
 amb {ambiente: quantidade}, assist, cliente, tel_cliente, valor (None = o sugerido), sinal_pct, cor (nome em CORES),
 whatsapp, ok_whats.
+
+assist_hora (app 1.0.25 em diante): quanto a assistente recebe por hora. Com ele, a assistente é cobrada À PARTE: o preço da
+personal fica inteiro (como se fosse sozinha) e as horas das assistentes somam por cima, sem margem. Sem ele (app antigo e
+site) vale a conta anterior, em que as horas da personal são divididas.
 """
 import math
 from datetime import date
@@ -25,6 +29,7 @@ CLIENTE_EXEMPLO = "Cliente de exemplo"
 # "Já tenho o meu preço": ela escolhe como cobra e o valor só tocando (sem digitar)
 COBRA = {"hora": "Por hora", "diaria": "Por diária"}
 PRECOS_RAPIDOS = {"hora": [50, 60, 80, 100, 120, 150], "diaria": [300, 400, 500, 600, 800, 1000]}
+ASSIST_HORA = 30.0   # R$ por hora da assistente, ajustável no app
 PRECO_LIMITES = {"hora": (20, 500, 5), "diaria": (100, 3000, 50)}   # mínimo, máximo, passo do − / +
 
 
@@ -67,6 +72,7 @@ def normalizar(dados):
     o["amb_horas"] = {a: float(int(_f(h, 0, 1, 16))) for a, h in (d.get("amb_horas") or {}).items()
                       if a in lista and _f(h, 0) > 0 and int(_f(h, 0, 1, 16)) != horas_padrao(o["tipo"], a)}
     o["assist"] = int(_f(d.get("assist"), 0, 0, 10))
+    o["assist_hora"] = _f(d.get("assist_hora"), ASSIST_HORA, 5, 500) if d.get("assist_hora") is not None else None
     o["cliente"] = str(d.get("cliente") or "").strip()[:120]
     o["tel_cliente"] = str(d.get("tel_cliente") or "").strip()[:30]
     v = _f(d.get("valor"), 0, 0, 500000)
@@ -99,6 +105,8 @@ def parametros(o):
     p["horas_dia"] = float(o["horas"] or 1)
     p["imposto_pct"] = 0.0 if o["formal"] in ("mei", "nao") else 6.0
     p["custo_impostos_fixos"] = pr.PADROES["custo_impostos_fixos"] if o["formal"] == "mei" else 0.0
+    if o.get("assist_hora"):
+        p["valor_hora_assistente"] = float(o["assist_hora"])
     h = hora_dela(o)
     if h:
         # o preço dela manda: a renda do mês é a que faz a "hora sugerida" da Precificação ser exatamente a hora dela
@@ -129,6 +137,8 @@ def orcamento(o):
     if h <= 0:
         return None
     r = pr.preco_projeto(p, h, 1.0, o["assist"])
+    if o["assist"] and o.get("assist_hora"):
+        return _assistente_a_parte(o, p, h, r)
     r["sugerido"] = math.ceil(r["preco_sugerido"] / 10) * 10
     # a parte das assistentes (com margem e imposto, como na Precificação)
     fator = (1 + float(p["margem_pct"]) / 100) / max(1 - float(p["imposto_pct"]) / 100, 0.01)
@@ -137,6 +147,21 @@ def orcamento(o):
         # quem cobra por diária: diária × dias inteiros, mais as assistentes
         r["dias_cobrados"] = max(1, math.ceil(r["dias_no_local"] - 1e-9))
         r["sugerido"] = math.ceil((float(o["preco"]) * r["dias_cobrados"] + r["equipe_preco"]) / 10) * 10
+    return r
+
+
+def _assistente_a_parte(o, p, h, r):
+    """O preço da personal inteiro (o mesmo de quando vai sozinha) + horas das assistentes × valor da hora delas."""
+    so = orcamento({**o, "assist": 0})
+    seu = round(float(so["preco_sugerido"]), 2) if hora_dela(o) and o.get("cobra") != "diaria" else float(so["sugerido"])
+    equipe = round(r["custo_equipe"], 2)
+    r["seu_preco"], r["equipe_preco"] = seu, equipe
+    r["sugerido"] = r["preco_sugerido"] = round(seu + equipe, 2)
+    r["preco_minimo"] = so["preco_minimo"] + equipe
+    r["imposto"] = r["sugerido"] * float(p["imposto_pct"]) / 100
+    r["lucro"] = r["sugerido"] - r["imposto"] - equipe
+    if so.get("dias_cobrados"):
+        r["dias_cobrados"] = so["dias_cobrados"]
     return r
 
 
@@ -176,7 +201,8 @@ def calcular(o):
                             "sinal": round(v * o["sinal_pct"] / 100, 2), "descricao": descricao(o),
                             "suas_horas": round(float(r["suas_horas"]), 1), "equipe": round(float(r["equipe_preco"]), 2),
                             "dias_cobrados": r.get("dias_cobrados"), "horas_total": round(float(r["horas_trabalho"]), 1),
-                            "horas_dia": float(p["horas_dia"])}
+                            "horas_dia": float(p["horas_dia"]), "seu_preco": r.get("seu_preco", float(r["sugerido"])),
+                            "horas_equipe": round(float(r["horas_assistentes"]), 1)}
     return out
 
 

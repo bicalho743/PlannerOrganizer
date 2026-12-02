@@ -117,7 +117,15 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   a assistente recebe só N dias × horas_dia; as horas que sobram ficam com a organizer. O valor da hora continua só
   em Sua hora > Taxas (o campo mostra o valor como aviso). Testes: `tests/test_dias_assistente.py`.
 
-## Onde paramos (26/11/2026)
+## Onde paramos (02/12/2026) — LER PRIMEIRO
+- Assistente cobrada **à parte** no onboarding (decisão da dona): o preço da personal fica inteiro e somam as horas das assistentes ×
+  `assist_hora` (R$ 30, ajustável), sem margem. Só vale quando o app manda `assist_hora` (1.0.25 em diante); app antigo e site seguem
+  na conta anterior (`utils/onboarding_conta._assistente_a_parte`, testes em `tests/test_assistente_a_parte.py`).
+- Falta decidir/fazer: a mesma regra no onboarding do site e em Precificação / Nova proposta (`orcamento_completo` ainda divide as horas).
+- O resto do estado de 30/11 está na branch `claude/dreamy-bohr-1tib91` (botão "Entre para baixar o Planner", não publicado) e no
+  CLAUDE.md do planner-app.
+
+## Onde paramos antes (26/11/2026)
 - `main` = o que está no ar (publicado até 25/11: PDFs novos, login por cookie, telas reais, onboarding com boas-vindas,
   Nova proposta sem retroativo e com Cliente nova completa).
 - 28/11: publicados "Dias de cada assistente" e a Cléo só para a Agenda (`utils/cleo.py`: só a ferramenta
