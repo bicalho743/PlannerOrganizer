@@ -513,9 +513,11 @@ def _painel(o, r, p):
     final = valor_final(o, r)
     dias = max(r["dias"], 1) if r["horas"] > 0 else 0
     n_ass = r["pessoas"] - 1
-    linhas = [(f"Você ({dias} dia{'s' if dias != 1 else ''})", r["voce"])] if r["voce"] else []
+    h_txt = f"{round(r['horas'], 1):g}".replace(".", ",")
+    linhas = [(f"Você ({h_txt} h de trabalho)", r["voce"])] if r["voce"] else []
     if n_ass:
-        linhas.append((f"Assistente{'s' if n_ass > 1 else ''} ({dias} dia{'s' if dias != 1 else ''})", r["assistente"]))
+        d_ass = r["dias_assistente"]
+        linhas.append((f"Assistente{'s' if n_ass > 1 else ''} à parte ({d_ass} dia{'s' if d_ass != 1 else ''})", r["assistente"]))
     if r["materiais"]:
         linhas.append(("Materiais", r["materiais"]))
     if r["deslocamento"]:

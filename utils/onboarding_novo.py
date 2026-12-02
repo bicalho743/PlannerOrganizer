@@ -314,8 +314,16 @@ def _tela_hora(o):
 
 def _horas_txt(o, r):
     h = lambda x: f"{round(x, 1):g}".replace(".", ",") + " h"
-    suas = f" ({h(r['suas_horas'])} suas)" if o.get("assist") else ""
-    return f"{h(r['horas_trabalho'])} de trabalho{suas} ≈ {max(1, math.ceil(r['dias_no_local'] - 1e-9))} dia(s) de {h(float(o['horas']))}"
+    return f"{h(r['horas_trabalho'])} de trabalho ≈ {max(1, math.ceil(r['dias_no_local'] - 1e-9))} dia(s) de {h(float(o['horas']))}"
+
+
+def _linha_equipe(o, r):
+    if not o["assist"]:
+        return ""
+    quem = "Assistente" if o["assist"] == 1 else f'{o["assist"]} assistentes'
+    horas = f'{round(r["horas_assistentes"], 1):g}'.replace(".", ",")
+    return (f'<div class="ln"><span>{quem} à parte: {horas} h × {_brl(o.get("assist_hora"))}</span>'
+            f'<span>{_brl(r["equipe_preco"])}</span></div>')
 
 
 def _tela_orcamento(o):
@@ -351,15 +359,17 @@ def _tela_orcamento(o):
                     o["amb_horas"][a] = float(h)
     o["assist"] = int(st.number_input("Quantas assistentes vão com você? (0 se for sozinha)", 0, 10, int(o["assist"]),
                                       key="ob_assist"))
+    if o["assist"]:
+        o["assist_hora"] = float(st.number_input("Quanto cada assistente recebe por hora? (R$) É à parte: o seu preço não diminui",
+                                                 5, 500, int(o.get("assist_hora") or conta.ASSIST_HORA), 5, key="ob_assist_hora"))
     r = orcamento(o)
     if r and o.get("modo") == "meu":
         o["valor"] = None
         if o["cobra"] == "diaria":
-            linha = f'{r["dias_cobrados"]} dia(s) × {_brl(o["preco"])}', _brl(r["dias_cobrados"] * o["preco"])
+            linha = f'Você: {r["dias_cobrados"]} dia(s) × {_brl(o["preco"])}', _brl(r["dias_cobrados"] * o["preco"])
         else:
-            linha = f'{r["suas_horas"]:.1f} h × {_brl(o["preco"])}'.replace(".", ","), _brl(r["suas_horas"] * o["preco"])
-        extra = (f'<div class="ln"><span>{o["assist"]} assistente(s)</span><span>{_brl(r["equipe_preco"])}</span></div>'
-                 if o["assist"] else "")
+            linha = f'Você: {r["horas_trabalho"]:g} h × '.replace(".", ",") + _brl(o["preco"]), _brl(r["horas_trabalho"] * o["preco"])
+        extra = _linha_equipe(o, r)
         st.markdown(f'<div class="ob-res"><div class="l">Pelo seu preço</div><div class="v">{_brl(r["sugerido"])}</div>'
                     f'<div class="ln"><span>{_horas_txt(o, r)}</span></div>'
                     f'<div class="ln"><span>{linha[0]}</span><b>{linha[1]}</b></div>{extra}</div>', unsafe_allow_html=True)
@@ -368,7 +378,7 @@ def _tela_orcamento(o):
         st.markdown(f'<div class="ob-res"><div class="l">Preço sugerido</div><div class="v">{_brl(r["sugerido"])}</div>'
                     f'<div class="ln"><span>{_horas_txt(o, r)}</span></div>'
                     f'<div class="ln"><span>{max(1, math.ceil(r["dias_no_local"]))} dia(s) · {r["pessoas"]} pessoa(s)'
-                    f'</span><span>fica para você <b>{_brl(r["lucro"])}</b></span></div>'
+                    f'</span><span>fica para você <b>{_brl(r["lucro"])}</b></span></div>{_linha_equipe(o, r)}'
                     f'<div class="ln"><span>Preço mínimo</span><span>{_brl(r["preco_minimo"])}</span></div></div>',
                     unsafe_allow_html=True)
     else:

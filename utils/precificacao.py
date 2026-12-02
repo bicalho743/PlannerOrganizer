@@ -5,9 +5,9 @@ Hora mínima = (quanto quer ganhar + custos fixos do mês) ÷ horas vendidas no 
 corrigida pelo imposto sobre a venda. Hora sugerida = mínima + margem de lucro.
 
 Projeto: as horas de trabalho somam os ambientes (× complexidade). Com assistentes, o trabalho
-se divide entre a equipe: você fica (horas ÷ pessoas) no local e cada assistente também.
-Preço = suas horas × sua hora + custo das assistentes + deslocamento e outros custos, com a
-margem sobre os custos e o imposto por fora. Produtos vendidos à cliente ficam em Vendas.
+se divide entre a equipe e termina em menos dias, mas o seu preço não cai (decisão da dona, 02/12/2026):
+preço = todas as horas do trabalho × sua hora + deslocamento e outros custos, com a margem e o imposto por fora,
+e a ASSISTENTE À PARTE (horas dela × valor da hora dela, sem margem). Produtos vendidos à cliente ficam em Vendas.
 """
 
 # Horas de partida por ambiente (a organizer ajusta pela própria experiência; são só sugestões)
@@ -104,7 +104,10 @@ def hora_sugerida(p):
 
 
 def preco_projeto(p, horas_ambientes, complexidade=1.0, assistentes=0, deslocamento=0.0, outros_custos=0.0):
-    """Preço de um projeto. horas_ambientes: horas somadas dos ambientes (antes da complexidade).
+    """Conta antiga (horas da personal divididas com a equipe): só o onboarding do app até a 1.0.24 ainda usa com
+    assistentes. As telas usam orcamento_completo.
+
+    Preço de um projeto. horas_ambientes: horas somadas dos ambientes (antes da complexidade).
 
     Devolve um dict com horas, divisão da equipe, custos, preço mínimo, preço sugerido, lucro e a
     hora efetiva que você recebe no projeto."""
@@ -156,8 +159,9 @@ def orcamento_completo(p, tipo="organizacao", *, horas_ambientes=0.0, caixas=0, 
     caixas ÷ caixas por pessoa por dia × horas do dia).
 
     materiais_escolhidos: [(nome, quantidade, preço unitário)]. Deslocamento = km × R$/km × dias.
-    Total = (você + assistentes + materiais + deslocamento + outros) × (1 + segurança), com a taxa do cartão
-    e o imposto por fora, arredondado para cima em R$ 10. O mínimo é o mesmo cálculo sem a margem."""
+    Total = (você + materiais + deslocamento + outros) × (1 + segurança), com a taxa do cartão e o imposto por fora,
+    arredondado para cima em R$ 10, MAIS as assistentes à parte (horas delas × hora delas). "Você" são todas as horas
+    do trabalho: levar assistente encurta os dias, não o preço. O mínimo é o mesmo cálculo sem a margem."""
     import math
     horas_dia = float(p.get("horas_dia") or 0) or 6.0
     pessoas = 1 + max(int(assistentes or 0), 0)
@@ -175,13 +179,13 @@ def orcamento_completo(p, tipo="organizacao", *, horas_ambientes=0.0, caixas=0, 
         horas_cada_assist = da * horas_dia
         suas_horas = max(horas - (pessoas - 1) * horas_cada_assist, horas_cada_assist)
     dias = max(math.ceil(round(suas_horas / horas_dia, 6)), 1) if horas > 0 else 0
-    voce = suas_horas * hora_liquida(p)
-    assistente = horas_cada_assist * (pessoas - 1) * float(p.get("valor_hora_assistente") or 0)
+    voce = horas * hora_liquida(p)
+    assistente = round(horas_cada_assist * (pessoas - 1) * float(p.get("valor_hora_assistente") or 0), 2)
     mats = [(n, float(q or 0), float(v or 0)) for n, q, v in (materiais_escolhidos or [])]
     custo_mat = sum(q * v for _, q, v in mats)
     desloc = float(km or 0) * float(p.get("km_valor") or 0) * dias
     outros = float(outros or 0)
-    base = voce + assistente + custo_mat + desloc + outros
+    base = voce + custo_mat + desloc + outros
     seguranca = base * float(p.get("seguranca_pct") or 0) / 100
     taxa_pct = float(p.get("taxa_cartao_pct") or 0) / 100
     imp_pct = float(p.get("imposto_pct") or 0) / 100
@@ -189,7 +193,7 @@ def orcamento_completo(p, tipo="organizacao", *, horas_ambientes=0.0, caixas=0, 
     def _preco(valor):
         fator = 1 - taxa_pct - imp_pct
         return valor / fator if fator > 0 else valor
-    total = math.ceil(_preco(base + seguranca) / 10) * 10 if base > 0 else 0.0
+    total = math.ceil(round(_preco(base + seguranca) / 10, 6)) * 10 + assistente if base > 0 else 0.0
     taxa = total * taxa_pct
     imposto = total * imp_pct
     fica = total - taxa - imposto - assistente - custo_mat - desloc - outros
@@ -199,7 +203,7 @@ def orcamento_completo(p, tipo="organizacao", *, horas_ambientes=0.0, caixas=0, 
         "dias_assistente": (math.ceil(round(horas_cada_assist / horas_dia, 6)) if pessoas > 1 and horas > 0 else 0),
         "caixas": int(caixas or 0), "voce": voce, "assistente": assistente, "materiais": custo_mat,
         "itens_materiais": mats, "deslocamento": desloc, "outros": outros, "seguranca": seguranca,
-        "taxa_cartao": taxa, "imposto": imposto, "total": float(total), "minimo": _preco(base),
+        "taxa_cartao": taxa, "imposto": imposto, "total": float(total), "minimo": _preco(base) + assistente,
         "sinal": float(total) * float(p.get("sinal_pct") or 0) / 100, "fica_para_voce": fica,
         "hora_no_local": (fica / suas_horas) if suas_horas > 0 else 0.0,
     }

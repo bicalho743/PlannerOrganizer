@@ -35,6 +35,29 @@ def test_calcular_e_imposto():
         assert com["minimo"] < com["sugerido"]
 
 
-def test_app_antigo_e_site_continuam_como_antes():
+def test_app_antigo_continua_como_antes():
     assert _calc(assist=1)["sugerido"] == 1250
     assert _calc()["sugerido"] == 1950
+
+
+def test_site_ja_nasce_com_a_assistente_a_parte():
+    o = {**oc.novo(), "modo": "meu", "cobra": "hora", "preco": 130, "horas": 6, "assist": 1,
+         "amb": {"Cozinha": 1, "Closet / guarda-roupa": 1, "Quarto de casal": 1}}
+    assert oc.orcamento(o)["sugerido"] == 2175
+
+
+def test_precificacao_e_nova_proposta_assistente_soma_e_nao_baixa():
+    from utils import precificacao as pr
+    for tipo, k in (("organizacao", {"horas_ambientes": 15}), ("pos", {"horas_ambientes": 15}), ("pre", {"caixas": 30})):
+        for imposto in (0, 6):
+            p = dict(pr.PADROES, imposto_pct=imposto)
+            so = pr.orcamento_completo(p, tipo, **k)
+            anterior = so["total"]
+            for n in (1, 2, 3):
+                r = pr.orcamento_completo(p, tipo, assistentes=n, **k)
+                assert r["voce"] == so["voce"] and r["assistente"] > 0
+                assert abs(r["total"] - so["total"] - r["assistente"]) < 0.01 and r["total"] > anterior
+                assert r["dias"] <= so["dias"] and r["minimo"] < r["total"]
+                anterior = r["total"]
+    r = pr.orcamento_completo(dict(pr.PADROES), horas_ambientes=15, assistentes=1)
+    assert r["assistente"] == 225   # 7,5 h x R$ 30

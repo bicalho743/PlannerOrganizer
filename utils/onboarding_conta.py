@@ -7,9 +7,9 @@ O rascunho `o` tem: nome, empresa, renda, dias, horas, formal (mei|simples|nao),
 amb {ambiente: quantidade}, assist, cliente, tel_cliente, valor (None = o sugerido), sinal_pct, cor (nome em CORES),
 whatsapp, ok_whats.
 
-assist_hora (app 1.0.25 em diante): quanto a assistente recebe por hora. Com ele, a assistente é cobrada À PARTE: o preço da
-personal fica inteiro (como se fosse sozinha) e as horas das assistentes somam por cima, sem margem. Sem ele (app antigo e
-site) vale a conta anterior, em que as horas da personal são divididas.
+assist_hora (site e app 1.0.25 em diante): quanto a assistente recebe por hora. Com ele, a assistente é cobrada À PARTE: o preço da
+personal fica inteiro (como se fosse sozinha) e as horas das assistentes somam por cima, sem margem. Sem ele (app até a
+1.0.24) vale a conta anterior, em que as horas da personal são divididas.
 """
 import math
 from datetime import date
@@ -36,7 +36,7 @@ PRECO_LIMITES = {"hora": (20, 500, 5), "diaria": (100, 3000, 50)}   # mínimo, m
 def novo():
     return {"passo": "inicio", "nome": "", "empresa": "", "renda": pr.PADROES["renda_desejada"],
             "dias": int(pr.PADROES["dias_mes"]), "horas": float(pr.PADROES["horas_dia"]), "formal": "mei",
-            "tipo": "organizacao", "amb": {}, "assist": 0, "cliente": "", "tel_cliente": "", "valor": None,
+            "tipo": "organizacao", "amb": {}, "assist": 0, "assist_hora": ASSIST_HORA, "cliente": "", "tel_cliente": "", "valor": None,
             "sinal_pct": 20, "cor": "Verde", "whatsapp": "", "ok_whats": False, "email": "",
             "modo": "calcular", "cobra": "hora", "preco": 0, "amb_horas": {}}
 

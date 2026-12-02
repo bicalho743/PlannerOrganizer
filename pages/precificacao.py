@@ -688,9 +688,11 @@ def _secao_equipe(proj, p, tipo, n):
 
 def _painel_projeto(o, p, tipo, qtd_amb, prefill):
     vazio = o["total"] <= 0
-    linhas = [("Suas horas", _h(o["suas_horas"]))]
+    linhas = [("Horas de trabalho", _h(o["horas"]))]
     if o["pessoas"] > 1:
-        linhas.append(("Assistente" if o["pessoas"] == 2 else "Assistentes", _r(o["assistente"])))
+        linhas.append(("Suas horas no local", _h(o["suas_horas"])))
+    if o["pessoas"] > 1:
+        linhas.append(("Assistente (à parte)" if o["pessoas"] == 2 else "Assistentes (à parte)", _r(o["assistente"])))
     if o["materiais"] > 0:
         linhas.append(("Materiais", _r(o["materiais"])))
     linhas.append(("Deslocamento", _r(o["deslocamento"])))
