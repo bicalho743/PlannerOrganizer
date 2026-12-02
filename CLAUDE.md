@@ -128,15 +128,16 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
     landing a branch `claude/cartao-apos-proposta` (tira o "sem cartão"). Se o Stripe não responder, a conta nova cai nos 7 dias sem
     cartão. Testado com Stripe simulado e no modo de teste; falta um cadastro de verdade com a chave ligada.
   - App: liga sozinho quando a loja oferece o teste (ver o CLAUDE.md do planner-app).
-- Testes no PC sem Docker: pacote npm `embedded-postgres` na porta 5499 com SSL (221 testes passando em 02/12).
+- Testes no PC sem Docker: pacote npm `embedded-postgres` na porta 5499 com SSL (233 testes passando em 02/12; em banco novo, a 1ª rodada falha em
+  `test_admin_funil` por falta de coluna: rodar de novo).
 - **Falha de segurança corrigida (02/12)**: `PUT /propostas/{id}` com `status` usava SQL direto sem conferir a conta (outra conta podia mudar a
   situação e gerar lançamento). Agora `_exigir_proposta` em `api/router.py`; `tests/test_isolamento_contas.py` tenta todas as rotas de proposta
   com outra conta. Regra: SQL direto com id vindo do endereço sempre confere `usuario_id` (o filtro automático só vale para o ORM).
 - Onboarding sem nome de empresa: `gravar` usa o nome da personal (antes a proposta saía com "Planner Organiza" no topo).
 - Relatório de vendas do app (`/pdf/proposta/{id}/produtos`) e PDF da venda ligada a proposta mostravam o id interno (394); agora mostram o
   número da proposta, como o site. 
-- Número das vendas (`utils/numero_venda.py`): toda venda tem `vendas.numero`, 1, 2, 3... por conta, dado ao gravar; as antigas foram numeradas
-  pela data. PDF de venda avulsa sai como "Venda Nº 001"; ligada a proposta, "Produtos" com o número da proposta. Lançamentos antigos do
+- Número das vendas (`utils/numero_venda.py`): toda venda tem `vendas.numero`, 1, 2, 3... por conta, dado pelo próprio banco ao gravar
+  (gatilho `vendas_numerar`; o engine é AUTOCOMMIT, trava em Python não segura). As 11 antigas foram numeradas pela data (conferido em produção em 02/12). PDF de venda avulsa sai como "Venda Nº 001"; ligada a proposta, "Produtos" com o número da proposta. Lançamentos antigos do
   Financeiro com "Venda #id" na descrição não foram reescritos.
 - Editar o valor ou o sinal de proposta finalizada não mexe nos lançamentos do Financeiro (a dona sabe; sem decisão de mudar).
 - O resto do estado de 30/11 está na branch `claude/dreamy-bohr-1tib91` (botão "Entre para baixar o Planner", não publicado) e no
