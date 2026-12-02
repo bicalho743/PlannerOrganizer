@@ -18,6 +18,7 @@ import html as html_module
 from datetime import datetime, date, timedelta
 import os
 import tempfile
+from utils import numero_venda
 from utils.custom_components import custom_info, custom_warning
 from utils.ui import botao_excluir, botao_editar, botao_documento, cartao_clicavel
 from utils.design_tokens import (
@@ -209,7 +210,7 @@ def _render_nova_venda_form(clientes_df, produtos_df):
                         parcelas=parcelas,
                         primeiro_vencimento=primeiro_venc,
                     )
-                    st.success(f"Venda #{venda_id} registrada com sucesso!")
+                    st.success("Venda registrada com sucesso!")
                     st.session_state.produtos_venda = []
                     st.session_state.vendas_nova_venda_open = False
                     st.session_state.venda_recente_id = venda_id
@@ -275,7 +276,7 @@ def _render_detail_panel(venda_id, venda_row):
         <div style="display:flex;justify-content:space-between;align-items:flex-start;">
             <div>
                 <p class="det-title">
-                    Venda #{venda_id}
+                    Venda #{numero_venda.da_venda(venda_row)}
                     <span class="det-badge">{html_module.escape(situacao)}</span>
                 </p>
                 <p class="det-meta">{cliente_nome} &nbsp;·&nbsp; {meta_str}</p>
@@ -344,9 +345,10 @@ def _render_detail_panel(venda_id, venda_row):
         if not nome_raw or nome_raw in ("Cliente", "cliente", "Cliente não encontrado", "nan", "None"):
             nome_raw = "Cliente"
         safe_nome = nome_raw.replace(" ", "_").replace("/", "_").lower()
-        numero_exibir = venda_row.get("proposta_numero") or venda_row.get("id", "")
+        numero_exibir, avulsa = numero_venda.no_pdf(venda_row)
         proposta_dados = {
             "id": numero_exibir,
+            "avulsa": avulsa,
             "tipo_proposta": "Venda",
             "status": situacao,
             "forma_pagamento": venda_row.get("forma_pagamento", ""),
@@ -362,7 +364,7 @@ def _render_detail_panel(venda_id, venda_row):
 
     # Confirmação de cancelamento: mantém o histórico
     if st.session_state.get(f"confirmar_cancelar_{venda_id}", False):
-        st.warning(f"Cancelar a Venda #{venda_id} — {venda_row.get('cliente_nome','')}? Os produtos baixados voltam ao "
+        st.warning(f"Cancelar a Venda #{numero_venda.da_venda(venda_row)} — {venda_row.get('cliente_nome','')}? Os produtos baixados voltam ao "
                    "estoque e o que falta receber sai do Financeiro.")
         devolver = False
         if receb > 0:
@@ -385,7 +387,7 @@ def _render_detail_panel(venda_id, venda_row):
 
     # Confirmação de exclusão (só para vendas canceladas)
     if st.session_state.get(f"confirmar_excluir_{venda_id}", False):
-        st.warning(f"Excluir de vez a Venda #{venda_id} — {venda_row.get('cliente_nome','')}? O histórico dela some.")
+        st.warning(f"Excluir de vez a Venda #{numero_venda.da_venda(venda_row)} — {venda_row.get('cliente_nome','')}? O histórico dela some.")
         cc1, cc2, _ = st.columns([1, 1, 4])
         with cc1:
             if st.button("Confirmar", type="primary", key=f"conf_del_{venda_id}", use_container_width=True):
@@ -865,8 +867,10 @@ def show():
                         vrow = vendas_df[vendas_df["id"] == vid].iloc[0]
                         itens_tmp = db.get_itens_venda(vid)
                         nome = str(vrow.get("cliente_nome") or "Cliente")
+                        num_pdf, avulsa = numero_venda.no_pdf(vrow)
                         proposta_dados = {
-                            "id": vrow.get("proposta_numero") or vrow["id"],
+                            "id": num_pdf,
+                            "avulsa": avulsa,
                             "tipo_proposta": "Venda",
                             "status": vrow.get("situacao", "Paga"),
                             "forma_pagamento": ss.venda_recente_forma_pagamento,
@@ -878,7 +882,7 @@ def show():
                         safe = nome.replace(" ", "_").replace("/", "_").lower()
                         st.success("PDF gerado!")
                         from utils.ui import baixar_pdf_pronto
-                        baixar_pdf_pronto("Baixar PDF", pdf_bytes, f"Venda_{vid}_{safe}.pdf", "rel_pos")
+                        baixar_pdf_pronto("Baixar PDF", pdf_bytes, f"Venda_{num_pdf}_{safe}.pdf", "rel_pos")
                     except Exception as e:
                         st.error(f"Erro: {str(e)}")
             with rc2:
@@ -1014,7 +1018,7 @@ def _lista_vendas(vendas_df, busca):
         "Valor": df["valor_total"].apply(_fmt_brl),
         "Situação": df["situacao"],
         "Pagamento": df["forma_pagamento"].apply(lambda v: valor_ou_traco(v, "—")),
-        "Venda": df["id"].apply(lambda v: f"#{v}"),
+        "Venda": df.apply(lambda v: f"#{numero_venda.da_venda(v)}", axis=1) if len(df) else [],
     })
     sel = st.dataframe(tabela, hide_index=True, use_container_width=True, height=min(38 + 35 * len(tabela), 420),
                        on_select="rerun", selection_mode="single-cell", key="vd_lista")

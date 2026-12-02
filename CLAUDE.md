@@ -134,7 +134,10 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   com outra conta. Regra: SQL direto com id vindo do endereço sempre confere `usuario_id` (o filtro automático só vale para o ORM).
 - Onboarding sem nome de empresa: `gravar` usa o nome da personal (antes a proposta saía com "Planner Organiza" no topo).
 - Relatório de vendas do app (`/pdf/proposta/{id}/produtos`) e PDF da venda ligada a proposta mostravam o id interno (394); agora mostram o
-  número da proposta, como o site. Venda avulsa ainda sai com o id (não tem número próprio).
+  número da proposta, como o site. 
+- Número das vendas (`utils/numero_venda.py`): toda venda tem `vendas.numero`, 1, 2, 3... por conta, dado ao gravar; as antigas foram numeradas
+  pela data. PDF de venda avulsa sai como "Venda Nº 001"; ligada a proposta, "Produtos" com o número da proposta. Lançamentos antigos do
+  Financeiro com "Venda #id" na descrição não foram reescritos.
 - Editar o valor ou o sinal de proposta finalizada não mexe nos lançamentos do Financeiro (a dona sabe; sem decisão de mudar).
 - O resto do estado de 30/11 está na branch `claude/dreamy-bohr-1tib91` (botão "Entre para baixar o Planner", não publicado) e no
   CLAUDE.md do planner-app.

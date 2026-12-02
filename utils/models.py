@@ -4,7 +4,7 @@ Contém todas as classes declarativas (Perfil, Usuario, Cliente, etc.)
 """
 import os
 from datetime import datetime, timedelta
-from sqlalchemy import create_engine, Column, Integer, String, Float, Date, ForeignKey, Boolean, func, Index, text, select, DateTime, inspect, Text
+from sqlalchemy import FetchedValue, create_engine, Column, Integer, String, Float, Date, ForeignKey, Boolean, func, Index, text, select, DateTime, inspect, Text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship, scoped_session
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -432,6 +432,8 @@ class Venda(Base):
     forma_pagamento = Column(String)
     observacoes = Column(String)
     usuario_id = Column(String, nullable=True)  # ID do usuário proprietário do registro (multi-tenant)
+    # 1, 2, 3... em cada conta, dado pelo banco ao gravar (gatilho em utils/numero_venda.py); o id é só interno
+    numero = Column(Integer, server_default=FetchedValue(), nullable=True)
     
     # Relacionamentos
     cliente = relationship("Cliente")

@@ -1456,7 +1456,7 @@ async def pdf_venda(venda_id: int, uid: str = Depends(verify_firebase_token)):
 
         venda_found = vendas[vendas['id'] == venda_id]
         if venda_found.empty:
-            raise HTTPException(status_code=404, detail=f"Venda #{venda_id} não encontrada")
+            raise HTTPException(status_code=404, detail="Venda não encontrada")
 
         venda_row = venda_found.iloc[0].to_dict()
         cliente_id = int(venda_row.get('cliente_id', 0))
@@ -1488,11 +1488,11 @@ async def pdf_venda(venda_id: int, uid: str = Depends(verify_firebase_token)):
         if itens_df is None:
             itens_df = pd.DataFrame()
 
-        # venda ligada a uma proposta mostra o número da proposta (como no site); avulsa não tem número próprio
-        _np = venda_row.get('proposta_numero')
-        num_venda = int(_np) if _np is not None and not pd.isna(_np) else venda_id
+        from utils import numero_venda as _nv
+        num_venda, avulsa = _nv.no_pdf(venda_row)
         venda_dados = {
             'id': num_venda,
+            'avulsa': avulsa,
             'valor_total': float(venda_row.get('valor_total', 0) or 0),
             'forma_pagamento': str(venda_row.get('forma_pagamento', '') or 'N/A'),
             'data_venda': str(venda_row.get('data_venda', ''))[:10],

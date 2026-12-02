@@ -315,6 +315,11 @@ class Database:
                 tarefas_unicas(engine)
             except Exception as e:
                 print(f"[migração] renumeração única: {e}", flush=True)
+        try:   # número das vendas por conta, em transação própria
+            from utils.numero_venda import preparar as _preparar_numero_venda
+            _preparar_numero_venda(engine)
+        except Exception as e:
+            print(f"[migração] número das vendas: {e}", flush=True)
         try:
             from sqlalchemy import text as _sa_text
             with engine.begin() as conn:
@@ -4883,7 +4888,7 @@ class Database:
             if pend:
                 pend[-1].valor = round((pend[-1].valor or 0) + diff, 2)
             else:
-                self._nova_transacao_venda(venda, f"Venda #{venda.id} (complemento a receber)", diff, False, hoje)
+                self._nova_transacao_venda(venda, f"Venda #{venda.numero or venda.id} (complemento a receber)", diff, False, hoje)
         else:
             falta = -diff
             for t in reversed(pend):
@@ -4897,7 +4902,7 @@ class Database:
                 if dev_pend:
                     dev_pend[-1].valor = round((dev_pend[-1].valor or 0) + falta, 2)
                 else:
-                    self._nova_transacao_venda(venda, f"Devolução à cliente — venda #{venda.id}", falta, False, hoje,
+                    self._nova_transacao_venda(venda, f"Devolução à cliente — venda #{venda.numero or venda.id}", falta, False, hoje,
                                                tipo="despesa", categoria=self.CATEGORIA_DEVOLUCAO)
 
     def _cancelar(self, venda, devolver_recebido=True):
@@ -4912,7 +4917,7 @@ class Database:
         recebido = round(sum((t.valor or 0) for t in ts if t.status == 'Recebido' and t.categoria == self.CATEGORIA_VENDA)
                          - sum((t.valor or 0) for t in ts if t.status == 'Pago' and t.categoria == self.CATEGORIA_DEVOLUCAO), 2)
         if devolver_recebido and recebido > 0.004:
-            self._nova_transacao_venda(venda, f"Devolução à cliente — venda #{venda.id} cancelada", recebido, False,
+            self._nova_transacao_venda(venda, f"Devolução à cliente — venda #{venda.numero or venda.id} cancelada", recebido, False,
                                        datetime.now().date(), tipo="despesa", categoria=self.CATEGORIA_DEVOLUCAO)
 
     def _venda_do_usuario(self, venda_id):
@@ -5018,6 +5023,7 @@ class Database:
                 cancelada = v.status == 'Cancelada'
                 linhas.append({
                     'id': v.id,
+                    'numero': v.numero,
                     'cliente_id': v.cliente_id,
                     'cliente_nome': v.cliente.nome if v.cliente else "Cliente não encontrado",
                     'valor_total': v.valor_total,
@@ -5620,7 +5626,7 @@ class Database:
 
             # 2. Adicionar o valor da venda como acréscimo na proposta
             # Detalhes para o acréscimo
-            desc_acrescimo = f"Venda #{venda.id} - {len(itens)} itens"
+            desc_acrescimo = f"Venda #{venda.numero or venda.id} - {len(itens)} itens"
             if observacoes:
                 desc_acrescimo += f" - {observacoes}"
 
@@ -5638,7 +5644,7 @@ class Database:
             venda.valor_total = valor_total
 
             # Criar um registro para vincular a venda à proposta
-            proposta.observacoes = (proposta.observacoes or '') + f"\nVenda #{venda.id} adicionada em {datetime.now().strftime('%d/%m/%Y')}"
+            proposta.observacoes = (proposta.observacoes or '') + f"\nVenda #{venda.numero or venda.id} adicionada em {datetime.now().strftime('%d/%m/%Y')}"
 
             # Não precisamos chamar commit explicitamente pois _safe_query faz isso
             return venda.id

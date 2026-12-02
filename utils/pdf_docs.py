@@ -559,7 +559,8 @@ def venda(venda_dados, cliente_dados, itens_df, caminho, perfil=None):
     dv = venda_dados.get("data_venda", "")
     dv = dv.strftime("%d/%m/%Y") if hasattr(dv, "strftime") else (str(dv)[:10] if dv else "")
     d = _data(venda_dados.get("data_venda"))
-    doc = Doc(caminho, perfil, "Produtos", venda_dados.get("id", ""), d.strftime("%d/%m/%Y") if d else dv,
+    # avulsa: o número é o da venda (não o da proposta), por isso o título muda
+    doc = Doc(caminho, perfil, "Venda" if venda_dados.get("avulsa") else "Produtos", venda_dados.get("id", ""), d.strftime("%d/%m/%Y") if d else dv,
               titulo_arquivo=f"Produtos - {cli}")
     da_proposta = str(venda_dados.get("status") or "").strip().lower() == "proposta"
     if da_proposta:
