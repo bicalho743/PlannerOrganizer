@@ -129,6 +129,10 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
     cartão. Testado com Stripe simulado e no modo de teste; falta um cadastro de verdade com a chave ligada.
   - App: liga sozinho quando a loja oferece o teste (ver o CLAUDE.md do planner-app).
 - Testes no PC sem Docker: pacote npm `embedded-postgres` na porta 5499 com SSL (221 testes passando em 02/12).
+- **Falha de segurança corrigida (02/12)**: `PUT /propostas/{id}` com `status` usava SQL direto sem conferir a conta (outra conta podia mudar a
+  situação e gerar lançamento). Agora `_exigir_proposta` em `api/router.py`; `tests/test_isolamento_contas.py` tenta todas as rotas de proposta
+  com outra conta. Regra: SQL direto com id vindo do endereço sempre confere `usuario_id` (o filtro automático só vale para o ORM).
+- Editar o valor ou o sinal de proposta finalizada não mexe nos lançamentos do Financeiro (a dona sabe; sem decisão de mudar).
 - O resto do estado de 30/11 está na branch `claude/dreamy-bohr-1tib91` (botão "Entre para baixar o Planner", não publicado) e no
   CLAUDE.md do planner-app.
 

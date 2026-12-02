@@ -463,6 +463,17 @@ async def create_proposta(body: PropostaCreate, uid: str = Depends(verify_fireba
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+def _exigir_proposta(uid: str, proposta_id: int) -> None:
+    """404 se a proposta não existe ou é de outra conta. Obrigatório antes de SQL direto com o id da proposta: o filtro
+    automático por conta (utils/database._filtrar_pela_conta) só vale para o ORM."""
+    from sqlalchemy import text as _text
+    from utils.database import engine as _engine
+    with _engine.connect() as c:
+        dona = c.execute(_text("SELECT 1 FROM propostas WHERE id = :p AND usuario_id = :u"), {"p": proposta_id, "u": uid}).first()
+    if not dona:
+        raise HTTPException(status_code=404, detail="Proposta não encontrada")
+
+
 @api.delete("/propostas/{proposta_id}")
 async def delete_proposta(proposta_id: int, uid: str = Depends(verify_firebase_token)):
     """Exclui a proposta e tudo ligado a ela (produtos, acréscimos, financeiro, vendas, pós-organização).
@@ -483,6 +494,7 @@ async def delete_proposta(proposta_id: int, uid: str = Depends(verify_firebase_t
 async def update_proposta(proposta_id: int, body: PropostaUpdate, uid: str = Depends(verify_firebase_token)):
     try:
         import psycopg2 as _pg2, os as _os
+        _exigir_proposta(uid, proposta_id)
         if body.status:
             from utils.proposta_status import normalize_strict as _norm_status_strict
             from utils.status_execucao import derive_exec_from_status as _derive_exec
@@ -498,8 +510,8 @@ async def update_proposta(proposta_id: int, body: PropostaUpdate, uid: str = Dep
             _cur = _conn.cursor()
             try:
                 _cur.execute(
-                    "UPDATE propostas SET status = %s WHERE id = %s",
-                    (_status_canon, proposta_id)
+                    "UPDATE propostas SET status = %s WHERE id = %s AND usuario_id = %s",
+                    (_status_canon, proposta_id, uid)
                 )
                 if _status_canon == 'em_execucao':
                     _cur.execute(
@@ -2731,6 +2743,7 @@ class PrecificacaoBody(BaseModel):
 @api.post("/propostas/{proposta_id}/enviada")
 async def proposta_enviada(proposta_id: int, uid: str = Depends(verify_firebase_token)):
     from utils import propostas_dados as _pd
+    _exigir_proposta(uid, proposta_id)
     db = get_db(uid)
     _pd.marcar(db, proposta_id, "Enviada", "Enviada pelo WhatsApp (app)")
     db.invalidar_cache()
@@ -2781,6 +2794,7 @@ async def proposta_agenda(proposta_id: int, body: AgendaPropostaBody, uid: str =
     except ValueError:
         raise HTTPException(status_code=400, detail="Data inválida.")
     dias = max(int(body.dias or 1), 1)
+    _exigir_proposta(uid, proposta_id)
     db = get_db(uid)
     db.update_proposta(proposta_id, data_inicio=ini, previsao_dias=dias, data_fim=ini + _td(days=dias - 1))
     db.invalidar_cache()

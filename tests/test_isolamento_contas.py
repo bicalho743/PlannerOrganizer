@@ -105,3 +105,80 @@ def test_api_do_app_respeita_a_conta(contas):
     finally:
         router.api.dependency_overrides.clear()
     _dados_de_a_intactos(ids)
+
+
+def _foto_da_conta(a, ids):
+    """Tudo o que a conta A tem ligado à proposta, linha por linha (para comparar antes e depois)."""
+    from utils.database import engine
+    with engine.begin() as c:
+        foto = {"proposta": dict(c.execute(text("SELECT * FROM propostas WHERE id = :p"), {"p": ids["proposta"]}).mappings().one())}
+        for t in ("financeiro", "produtos_organizadores", "acrescimos_proposta", "andamento_propostas"):
+            foto[t] = sorted(str(dict(r)) for r in c.execute(text(f"SELECT * FROM {t} WHERE proposta_id = :p"), {"p": ids["proposta"]}).mappings())
+        foto["fin_conta"] = c.execute(text("SELECT count(*) FROM financeiro WHERE usuario_id = :a"), {"a": a}).scalar()
+        foto["pos_org"] = c.execute(text("SELECT count(*) FROM post_organizations WHERE usuario_id = :a"), {"a": a}).scalar()
+    return foto
+
+
+@pytest.mark.parametrize("status", ["aprovada", "em_execucao", "finalizada", "recusada"])
+def test_conta_b_nao_muda_a_situacao_da_proposta_de_a(contas, status):
+    from fastapi.testclient import TestClient
+    import api.router as router
+    a, b, ids = contas
+    antes = _foto_da_conta(a, ids)
+    router.api.dependency_overrides[router.verify_firebase_token] = lambda: b
+    try:
+        r = TestClient(router.api).put(f"/propostas/{ids['proposta']}", json={"status": status})
+    finally:
+        router.api.dependency_overrides.clear()
+    assert r.status_code == 404
+    assert _foto_da_conta(a, ids) == antes
+
+
+def test_conta_b_tenta_todas_as_rotas_da_proposta_de_a(contas):
+    """Cada rota da API com proposta no endereço, chamada pela conta B: nada muda e nada vaza."""
+    import re
+    from fastapi.testclient import TestClient
+    import api.router as router
+    a, b, ids = contas
+    corpo = {"status": "aprovada", "descricao": "Invasão", "valor": 1.0, "sinal": 1.0, "data_inicio": "2026-12-10", "dias": 2,
+             "nome": "Invasão", "quantidade": 9, "tipo": "OUTROS", "fornecedor": "x", "comodo": "x"}
+    antes = _foto_da_conta(a, ids)
+    router.api.dependency_overrides[router.verify_firebase_token] = lambda: b
+    testadas = []
+    try:
+        cli = TestClient(router.api, raise_server_exceptions=False)
+        for rota in router.api.routes:
+            if "{proposta_id}" not in getattr(rota, "path", ""):
+                continue
+            url = re.sub(r"\{(\w+?)(?:_id)?\}", lambda m: str(ids[m.group(1)]), rota.path)
+            for metodo in rota.methods - {"HEAD", "OPTIONS"}:
+                r = cli.request(metodo, url, json=corpo if metodo in ("POST", "PUT") else None)
+                testadas.append((metodo, rota.path, r.status_code))
+                assert b"da conta A" not in r.content, (metodo, rota.path)
+                assert r.content[:4] not in (b"%PDF", b"\x89PNG"), (metodo, rota.path)
+                assert _foto_da_conta(a, ids) == antes, (metodo, rota.path, r.status_code)
+    finally:
+        router.api.dependency_overrides.clear()
+    assert len(testadas) >= 18
+
+
+def test_a_dona_continua_mudando_a_situacao(contas):
+    from fastapi.testclient import TestClient
+    import api.router as router
+    from utils.database import engine
+    a, _, ids = contas
+    router.api.dependency_overrides[router.verify_firebase_token] = lambda: a
+    try:
+        cli = TestClient(router.api)
+        for status in ("aprovada", "em_execucao", "finalizada"):
+            assert cli.put(f"/propostas/{ids['proposta']}", json={"status": status}).status_code == 200
+            with engine.begin() as c:
+                assert c.execute(text("SELECT status FROM propostas WHERE id = :p"), {"p": ids["proposta"]}).scalar() == status
+        assert cli.post(f"/propostas/{ids['proposta']}/enviada").status_code == 200
+        # editar a finalizada não reabre
+        assert cli.put(f"/propostas/{ids['proposta']}", json={"descricao": "Corrigida", "valor": 900.0}).status_code == 200
+        with engine.begin() as c:
+            assert tuple(c.execute(text("SELECT status, status_execucao, valor FROM propostas WHERE id = :p"),
+                                   {"p": ids["proposta"]}).one()) == ("finalizada", "Finalizada", 900.0)
+    finally:
+        router.api.dependency_overrides.clear()
