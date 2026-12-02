@@ -1306,6 +1306,7 @@ async def pdf_proposta_produtos(proposta_id: int, uid: str = Depends(verify_fire
     try:
         from utils.pdf_generator_v2 import gerar_pdf_venda_v2
         import pandas as pd
+        from utils.visual import hoje as _hoje_br
         db = get_db(uid)
         prop, cliente = _get_proposta_cliente(db, proposta_id)
 
@@ -1332,10 +1333,10 @@ async def pdf_proposta_produtos(proposta_id: int, uid: str = Depends(verify_fire
         nome_cli = str(cliente.get('nome', 'Cliente'))
 
         venda_dados = {
-            'id': proposta_id,
+            'id': num,   # número da proposta, nunca o id interno
             'valor_total': total,
             'forma_pagamento': 'N/A',
-            'data_venda': str(prop.get('data_criacao', ''))[:10],
+            'data_venda': _hoje_br().strftime('%d/%m/%Y'),   # dia em que o relatório saiu, como no site
             'status': 'Proposta',
             'observacoes': f"Produtos Proposta #{num} - {nome_cli}",
         }
@@ -1487,8 +1488,11 @@ async def pdf_venda(venda_id: int, uid: str = Depends(verify_firebase_token)):
         if itens_df is None:
             itens_df = pd.DataFrame()
 
+        # venda ligada a uma proposta mostra o número da proposta (como no site); avulsa não tem número próprio
+        _np = venda_row.get('proposta_numero')
+        num_venda = int(_np) if _np is not None and not pd.isna(_np) else venda_id
         venda_dados = {
-            'id': venda_id,
+            'id': num_venda,
             'valor_total': float(venda_row.get('valor_total', 0) or 0),
             'forma_pagamento': str(venda_row.get('forma_pagamento', '') or 'N/A'),
             'data_venda': str(venda_row.get('data_venda', ''))[:10],
@@ -1507,7 +1511,7 @@ async def pdf_venda(venda_id: int, uid: str = Depends(verify_firebase_token)):
         gerar_pdf_venda_v2(venda_dados, cliente_dados, itens_df, path, perfil=get_perfil_dados(uid))
         nome_cli = str(cliente.get('nome', 'cliente')).replace(' ', '_').lower()
         return FileResponse(path, media_type='application/pdf',
-                           filename=f"Relatorio_Venda_{venda_id}_{nome_cli}.pdf")
+                           filename=f"Relatorio_Venda_{num_venda}_{nome_cli}.pdf")
 
     except HTTPException:
         raise

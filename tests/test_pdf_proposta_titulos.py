@@ -72,3 +72,48 @@ def test_titulo_numero_e_status(tmp_path, monkeypatch):
     finally:
         router.api.dependency_overrides.clear()
         _limpar(engine, uid)
+
+
+def test_todos_os_relatorios_do_app_mostram_o_numero_da_proposta(monkeypatch):
+    """Caso de 02/12/2026: cliente, fornecedores e interno saíam com o nº 2 e o de vendas com o id interno (394)."""
+    import re
+    from fastapi.testclient import TestClient
+    from utils.database import Database, engine
+    from utils.visual import hoje
+    import api.router as router
+
+    uid = f"test-num-{uuid.uuid4().hex[:12]}"
+    db = Database(usuario_id=uid)
+    pid = db.add_proposta(cliente_id=db.add_cliente(nome="Daniela Garcia"), descricao="Organização", valor=1000.0,
+                          status="finalizada", gerar_transacoes_automaticas=False)
+    numero = 7000 + int(pid)
+    with engine.begin() as c:
+        c.execute(text("UPDATE propostas SET numero = :n WHERE id = :i"), {"n": numero, "i": pid})
+    db.add_produto_organizador(proposta_id=pid, nome="Caixa", descricao="", valor=10.0, quantidade=2, comodo="Closet")
+    router.api.dependency_overrides[router.verify_firebase_token] = lambda: uid
+    monkeypatch.setattr(router, "get_db", lambda u: Database(usuario_id=u))
+    monkeypatch.setattr(router, "get_perfil_dados", lambda u: {})
+    try:
+        cli = TestClient(router.api)
+        for rel in ("cliente", "produtos", "fornecedores", "interno", "comercial"):
+            r = cli.get(f"/pdf/proposta/{pid}/{rel}")
+            assert r.status_code == 200, (rel, r.text)
+            pdf = _texto(r.content)
+            assert set(re.findall(r"Nº\s*(\d+)", pdf)) == {str(numero)}, (rel, pdf[:300])
+            assert str(numero) in r.headers["content-disposition"], rel
+            if rel == "produtos":
+                assert hoje().strftime("%d/%m/%Y") in pdf and "R$ 20" in pdf
+        # venda ligada à proposta: o mesmo número no PDF da venda, como no site
+        with engine.begin() as c:
+            vid = c.execute(text("INSERT INTO vendas (cliente_id, proposta_id, data_venda, valor_total, status, usuario_id) "
+                                 "SELECT cliente_id, id, CURRENT_DATE, 20, 'Concluída', usuario_id FROM propostas WHERE id = :p "
+                                 "RETURNING id"), {"p": pid}).scalar()
+        r = cli.get(f"/pdf/venda/{vid}")
+        assert r.status_code == 200, r.text
+        assert set(re.findall(r"Nº\s*(\d+)", _texto(r.content))) == {str(numero)}
+    finally:
+        router.api.dependency_overrides.clear()
+        with engine.begin() as c:
+            c.execute(text("DELETE FROM vendas WHERE usuario_id = :u"), {"u": uid})
+            c.execute(text("DELETE FROM produtos_organizadores WHERE proposta_id = :p"), {"p": pid})
+        _limpar(engine, uid)
