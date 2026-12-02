@@ -225,7 +225,8 @@ def gravar(db, o, origem, cartao=False):
     except Exception as e:
         print(f"[onboarding] precificação: {e}", flush=True)
     try:
-        perfil = {"nome": resumo["nome"], "empresa": resumo["empresa"],
+        # sem nome de empresa (pulou), a proposta sai com o nome dela: sem isso ficaria o padrão "Planner Organiza"
+        perfil = {"nome": resumo["nome"], "empresa": resumo["empresa"] or resumo["nome"],
                   "cor_principal": CORES.get(o.get("cor"), "#2F7D57")}
         if (o.get("whatsapp") or "").strip():
             perfil["telefone"] = o["whatsapp"].strip()

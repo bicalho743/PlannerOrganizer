@@ -79,6 +79,21 @@ def test_conta_que_ja_tem_proposta_nao_recebe_rascunho():
     assert len(db.get_propostas()) == 1
 
 
+def test_sem_nome_de_empresa_a_proposta_sai_com_o_nome_dela():
+    from utils import onboarding_conta as oc
+    from utils.database import Database
+    import api.router as router
+    for empresa, esperado in (("", "Ana Ribeiro"), ("Casa em Ordem", "Casa em Ordem")):
+        uid = "onb_emp_" + uuid.uuid4().hex[:8]
+        db = Database(uid)
+        db.create_perfil(uid, f"{uid}@teste.com", "Ana")   # nasce com a empresa padrão "Planner Organiza"
+        try:
+            assert oc.gravar(db, oc.normalizar(_rascunho(nome="Ana Ribeiro", empresa=empresa)), "teste")["proposta_id"]
+            assert db.get_perfil_usuario()["empresa"] == esperado
+        finally:
+            router._apagar_dados_do_usuario(uid)
+
+
 def test_numero_de_assistentes():
     o = _rascunho(assist=3)
     assert ob.orcamento(o)["pessoas"] == 4
