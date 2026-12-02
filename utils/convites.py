@@ -90,10 +90,15 @@ def resgatar(engine, uid: str, codigo: str) -> int:
 
 
 def dias_trial_da_conta(engine, uid) -> int:
-    """Dias de teste desta conta: os do convite, se usou um, senão o padrão (DIAS_TRIAL).
+    """Dias de teste SEM cartão desta conta: os do convite, se usou um, senão o padrão (DIAS_TRIAL). Conta nova da regra
+    "cartão depois da proposta" tem 0: os 7 dias dela começam com o cartão (utils/plano_gratis.py).
     Web e API usam esta função para valerem os mesmos dias."""
     from utils.trial import DIAS_TRIAL
-    return (dias_do_convite(engine, uid) if uid else None) or DIAS_TRIAL
+    convite = dias_do_convite(engine, uid) if uid else None
+    if convite:
+        return convite
+    from utils import plano_gratis
+    return 0 if plano_gratis.conta_cartao(engine, uid) else DIAS_TRIAL
 
 
 def dias_do_convite(engine, uid: str):

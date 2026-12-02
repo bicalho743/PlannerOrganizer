@@ -24,7 +24,7 @@ from utils import precificacao as pr
 
 from utils.onboarding_conta import (AMB_ORGANIZACAO, CLIENTE_EXEMPLO, COMODOS_MUDANCA, CORES, TIPOS,  # noqa: F401
                                     descricao, horas_do_orcamento, orcamento, parametros)  # noqa: F401
-from utils import onboarding_conta as conta
+from utils import onboarding_conta as conta, plano_gratis
 
 CHAVE = "_ob"
 PASSOS = ["inicio", "voce", "hora", "orcamento", "cliente", "marca", "conta"]   # 1-6 numerados; "inicio" sem número
@@ -218,7 +218,8 @@ def _tela_inicio(o):
     st.markdown(CARTAO + CSS, unsafe_allow_html=True)
     st.markdown(CELULAR, unsafe_allow_html=True)
     st.markdown(f'<div class="bv-bem">Bem-vinda ao Planner Organiza</div><div class="bv-bordao">{BORDAO_SITE}</div>'
-                '<div class="bv-prova">Preço, proposta e clientes num lugar só · <b>7 dias grátis, sem cartão</b></div>',
+                '<div class="bv-prova">Preço, proposta e clientes num lugar só · <b>'
+                + ("comece grátis" if plano_gratis.ligado_no_site() else "7 dias grátis, sem cartão") + '</b></div>',
                 unsafe_allow_html=True)
     with st.container(key="bv_continuar"):
         if st.button("Continuar", key="ob_comecar", type="primary", use_container_width=True):
@@ -515,7 +516,8 @@ def _tela_conta(o):
                 st.rerun()
             else:
                 st.error(f"Não foi possível criar a conta: {r.get('error')}")
-    st.markdown('<div class="ob-pequeno">7 dias grátis com tudo liberado · sem cartão</div>', unsafe_allow_html=True)
+    st.markdown('<div class="ob-pequeno">' + ("A conta e a sua primeira proposta são grátis" if plano_gratis.ligado_no_site()
+                else "7 dias grátis com tudo liberado · sem cartão") + '</div>', unsafe_allow_html=True)
     _voltar("marca", "ob_conta_v")
 
 
@@ -560,7 +562,8 @@ def concluir(db):
             return None
     except Exception:
         pass
-    resumo = conta.gravar(db, o, "web_onboarding_v2")
+    from utils import checkout_teste
+    resumo = conta.gravar(db, o, "web_onboarding_v2", cartao=plano_gratis.ligado_no_site() and checkout_teste.disponivel())
     if resumo is None:
         return None
     st.session_state.pop("_onb", None)   # o onboarding_web relê as respostas gravadas
@@ -609,7 +612,9 @@ def _imagem_proposta(r):
         try:
             from utils.propostas_helper import gerar_pdf_cliente_proposta
             from utils.pdf_imagem import primeira_pagina_png
-            ok, _msg, arq = gerar_pdf_cliente_proposta(st.session_state.db, r["proposta_id"], tipo_documento="proposta")
+            from utils.somente_leitura import liberar_pdf
+            with liberar_pdf():   # é a primeira proposta dela: sempre pode ver
+                ok, _msg, arq = gerar_pdf_cliente_proposta(st.session_state.db, r["proposta_id"], tipo_documento="proposta")
             if ok and arq:
                 r["png"] = primeira_pagina_png(arq)
         except Exception as e:
@@ -665,9 +670,9 @@ def mostrar_pronto():
             with st.container(key="pb_zap"):
                 st.link_button("1. Mandar mensagem no WhatsApp", f"https://wa.me/{tel}?text={msg}", type="primary",
                                use_container_width=True)
-            baixar_pdf("2. Baixar o PDF e anexar na conversa", f"ob_pdf_{r['proposta_id']}", _gerar)
+            baixar_pdf("2. Baixar o PDF e anexar na conversa", f"ob_pdf_{r['proposta_id']}", _gerar, livre=True)
         else:
-            baixar_pdf("Baixar a proposta em PDF", f"ob_pdf_{r['proposta_id']}", _gerar)
+            baixar_pdf("Baixar a proposta em PDF", f"ob_pdf_{r['proposta_id']}", _gerar, livre=True)
 
     feito = []
     if r.get("hora"):
@@ -690,10 +695,13 @@ def mostrar_pronto():
     ]
     st.markdown('<div class="pb-sec">Próximos passos</div>'
                 + "".join(f'<div class="pb-passo"><i>{i}</i><span>{t}</span></div>' for i, t in enumerate(passos, 1))
-                + f'<p class="ob-pequeno" style="margin-top:10px">Seu teste grátis vai até <b>{ate}</b>, com tudo '
-                'liberado e sem cartão.</p>', unsafe_allow_html=True)
-    if st.button("Ir para o meu Início", key="ob_fim", type="primary", use_container_width=True):
+                + ('<p class="ob-pequeno" style="margin-top:10px">Esta proposta é sua, de graça. Para usar todo o Planner, '
+                   'comece os <b>7 dias grátis</b> na próxima tela.</p>' if r.get("plano_gratis") else
+                   f'<p class="ob-pequeno" style="margin-top:10px">Seu teste grátis vai até <b>{ate}</b>, com tudo '
+                   'liberado e sem cartão.</p>'), unsafe_allow_html=True)
+    if st.button("Continuar" if r.get("plano_gratis") else "Ir para o meu Início", key="ob_fim", type="primary",
+                 use_container_width=True):
         st.session_state.pop("_ob_resumo", None)
-        st.session_state.current_page = "Dashboard"
+        st.session_state.current_page = "Plano" if r.get("plano_gratis") else "Dashboard"
         st.rerun()
     return True

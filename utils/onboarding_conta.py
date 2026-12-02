@@ -206,8 +206,10 @@ def calcular(o):
     return out
 
 
-def gravar(db, o, origem):
-    """Grava o rascunho na conta recém-criada: Precificação, perfil (nome, negócio, WhatsApp, cor, regime), a cliente
+def gravar(db, o, origem, cartao=False):
+    """cartao=True: conta da regra "cartão depois da proposta" (Plano Grátis, utils/plano_gratis.py).
+
+    Grava o rascunho na conta recém-criada: Precificação, perfil (nome, negócio, WhatsApp, cor, regime), a cliente
     e a proposta "Em aberto". Devolve o resumo para a tela de parabéns, ou None se a conta já tem propostas
     (conta antiga: não mistura o rascunho com os dados dela)."""
     try:
@@ -260,7 +262,9 @@ def gravar(db, o, origem):
         print(f"[onboarding] proposta: {e}", flush=True)
     try:
         db.salvar_onboarding({"formal": o.get("formal"), "origem": origem, "respondido": date.today().isoformat(),
-                              "passos": "ativo", "whatsapp_ok": bool(o.get("ok_whats"))})
+                              "passos": "ativo", "whatsapp_ok": bool(o.get("ok_whats")),
+                              **({"cartao": True} if cartao and resumo.get("proposta_id") else {})})
+        resumo["plano_gratis"] = bool(cartao and resumo.get("proposta_id"))
         db.marcar_tutorial_visto()
     except Exception as e:
         print(f"[onboarding] marcar: {e}", flush=True)

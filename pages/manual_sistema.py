@@ -489,8 +489,12 @@ def gerar_manual_sistema(verificar_auth=True):
     capitulo("Perfil e marca", "Perfil",
              "Sua marca em todos os documentos: logotipo, cores, nome da empresa, CNPJ e contatos. A prévia mostra o "
              "cabeçalho e <b>Gerar PDF de exemplo</b> mostra uma proposta pronta antes de enviar a uma cliente.")
-    capitulo("Plano e cobrança", "Plano",
-             f"Toda conta começa com <b>{DIAS_TRIAL} dias grátis</b> (mais, para quem entra com um convite), com tudo liberado e sem cartão. Depois, escolha o "
+    from utils import plano_gratis
+    capitulo("Plano e cobrança", "Plano", ""
+             + (f"A conta e a primeira proposta são grátis. Para usar tudo, comece os <b>{DIAS_TRIAL} dias grátis</b> com o cartão: a data e o "
+                "valor da primeira cobrança aparecem antes, e nada é cobrado se você cancelar até lá. Depois vale o "
+                if plano_gratis.ligado_no_site() else
+                f"Toda conta começa com <b>{DIAS_TRIAL} dias grátis</b> (mais, para quem entra com um convite), com tudo liberado e sem cartão. Depois, escolha o ") +
              "plano <b>mensal (R$ 59,90)</b>, <b>trimestral (R$ 149,90 a cada 3 meses)</b> ou <b>anual (R$ 479,90, o "
              "equivalente a R$ 39,99 por mês)</b>, com acesso completo em todos. Nesta tela também ficam o portal de pagamentos, para trocar o cartão, ver as "
              "faturas ou cancelar.")

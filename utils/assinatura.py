@@ -136,7 +136,9 @@ def aplicar_evento_revenuecat(ev: dict) -> str:
         from utils import funil
         reembolso = tipo == "CANCELLATION" and (ev.get("cancel_reason") == "CUSTOMER_SUPPORT" or float(ev.get("price") or 0) < 0)
         for uid in contas:
-            if tipo == "INITIAL_PURCHASE" and ev.get("period_type") != "TRIAL":
+            # 1º pagamento: compra direta ou o fim do teste grátis com cartão (conversão)
+            if (tipo == "INITIAL_PURCHASE" and ev.get("period_type") != "TRIAL") or \
+                    (tipo == "RENEWAL" and ev.get("is_trial_conversion")):
                 funil.registrar(_engine(), uid, "assinou", f"{origem}:{funil.plano_de(ev.get('product_id') or '')}")
             elif reembolso:
                 funil.registrar(_engine(), uid, "estornou", origem)

@@ -22,8 +22,11 @@ SECOES = [
         "Avise-nos em " + CONTATO + " se suspeitar de uso indevido.",
     ], None),
     ("2. Teste grátis e assinatura", [
-        "Toda conta nova tem 7 dias de teste grátis com todos os recursos. Depois disso o uso continua "
-        "mediante assinatura, mensal ou anual, nos preços exibidos em Plano e cobrança no momento da contratação.",
+        "Toda conta nova pode usar todos os recursos por 7 dias grátis. Depois disso o uso continua "
+        "mediante assinatura, mensal, trimestral ou anual, nos preços exibidos no momento da contratação.",
+        "Conforme o canal e a data do cadastro, os 7 dias começam com a criação da conta, sem cartão, ou quando você "
+        "escolhe um plano e cadastra a forma de pagamento. Neste segundo caso, a data e o valor da primeira cobrança "
+        "aparecem antes da confirmação, e nada é cobrado se você cancelar antes do fim dos 7 dias.",
         "Sem assinatura, ao fim do teste a conta passa ao modo consulta: seus dados continuam guardados e "
         "visíveis, mas não é possível cadastrar, editar nem gerar documentos até a assinatura.",
         "O pagamento é processado pelo Stripe por cartão de crédito e renovado automaticamente ao fim de cada "

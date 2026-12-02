@@ -2,13 +2,14 @@
 Plano e cobrança — situação da assinatura e o que fazer a seguir.
 
 - Pro: portal do cliente Stripe (cartão, faturas, cancelamento).
+- Plano Grátis (utils/plano_gratis.py): 7 dias grátis com cartão, pelo checkout do utils/checkout_teste.py.
 - Teste grátis ou expirado/cancelado: planos mensal, trimestral e anual (Payment Links do Stripe
   com o UID da conta em client_reference_id; o webhook da API ativa o plano).
 """
 import streamlit as st
 
 from pages.perfil import (STRIPE_CHECKOUT_MENSAL, STRIPE_CHECKOUT_TRIMESTRAL, STRIPE_CHECKOUT_ANUAL, STRIPE_PORTAL_LINK,
-                          STRIPE_CHECKOUT_ANUAL_INDICADA,
+                          STRIPE_CHECKOUT_ANUAL_INDICADA, STRIPE_PORTAL_RETURN_URL,
                           checkout_url, carregar_perfil, _criar_portal_session)
 from utils.trial import is_pro, dias_restantes_trial, DIAS_TRIAL
 from utils.rastreamento import onclick_checkout
@@ -80,6 +81,47 @@ PL_LOJA_CSS = """<style>
 </style>"""
 
 
+def _tela_teste(uid, email, engine):
+    """Cartão depois da proposta: escolhe o plano, vê quando e quanto será cobrado e vai para o Stripe."""
+    from datetime import timedelta
+    from utils import checkout_teste, plano_gratis
+    from utils.afiliados import tem_desconto_indicada
+    from utils.visual import hoje
+    indicada = tem_desconto_indicada(engine, uid)
+    planos = {
+        "anual": (STRIPE_CHECKOUT_ANUAL_INDICADA if indicada else STRIPE_CHECKOUT_ANUAL,
+                  "R$ 429,90" if indicada else "R$ 479,90", "por ano",
+                  "R$ 35,83/mês, com 10% por indicação" if indicada else "R$ 39,99/mês, o melhor preço"),
+        "trimestral": (STRIPE_CHECKOUT_TRIMESTRAL, "R$ 149,90", "a cada 3 meses", "R$ 49,97/mês"),
+        "mensal": (STRIPE_CHECKOUT_MENSAL, "R$ 59,90", "por mês", "sem fidelidade"),
+    }
+    dias = plano_gratis.DIAS_TESTE
+    st.markdown(f'<div class="pl-status pro"><span class="rot">Plano Pro</span><div class="val">{dias} dias grátis para usar tudo</div>'
+                '<span class="sub">Clientes, agenda, financeiro, MEI, relatórios e propostas sem limite, no celular e no '
+                'computador.</span></div>', unsafe_allow_html=True)
+    escolha = st.radio("Depois dos 7 dias, qual plano você prefere?", list(planos), key="pl_teste_plano",
+                       format_func=lambda k: f"{k.capitalize()}: {planos[k][1]} {planos[k][2]}",
+                       captions=[v[3] for v in planos.values()])
+    link, preco, periodo, _ = planos[escolha]
+    cobra = f"{hoje() + timedelta(days=dias):%d/%m/%Y}"
+    st.markdown(f'<ul class="pl-lista"><li><b>Hoje:</b> R$ 0,00</li><li><b>Em {cobra}:</b> {preco} no cartão, e depois {periodo}</li>'
+                '<li>Cancele antes dessa data, nesta tela, e nada é cobrado</li></ul>', unsafe_allow_html=True)
+    st.write("")
+    if st.button(f"Começar {dias} dias grátis", key="pl_teste", type="primary", icon=":material/credit_card:"):
+        try:
+            with st.spinner("Abrindo o pagamento seguro…"):
+                url = checkout_teste.criar(link, uid, email, dias, STRIPE_PORTAL_RETURN_URL)
+            # vai sozinho para o Stripe; o botão fica para o navegador que não deixar
+            st.markdown(f'<meta http-equiv="refresh" content="0; url={url}">', unsafe_allow_html=True)
+            st.link_button("Ir para o pagamento seguro", url, icon=":material/open_in_new:")
+        except Exception as e:
+            print(f"[checkout teste] {uid}: {e}", flush=True)
+            st.error("Não consegui abrir o pagamento agora. Tente de novo em alguns minutos; nada foi cobrado.")
+    if st.button("Agora não, continuar no Plano Grátis", key="pl_teste_nao", type="tertiary"):
+        st.session_state.current_page = "Dashboard"
+        st.rerun()
+
+
 def show():
     from utils.auth_guard import require_auth
     require_auth()
@@ -137,6 +179,10 @@ def show():
     from utils.database import engine as _engine_plano
     dias_teste = dias_trial_da_conta(_engine_plano, uid)   # 30 para quem entrou com convite, senão 7
     dias = dias_restantes_trial(perfil, dias_teste)
+    from utils import plano_gratis
+    if plano_gratis.pode_testar(_engine_plano, uid) and dias <= 0:
+        _tela_teste(uid, email, _engine_plano)
+        return
     if plano == "cancelado":
         st.markdown('<div class="pl-status alerta"><span class="rot">Situação</span>'
                     '<div class="val">Assinatura cancelada</div>'

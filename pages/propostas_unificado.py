@@ -304,7 +304,12 @@ def _det_acoes(proposta_id, proposta, status, cliente, itens=None):
                           str(proposta.get('descricao') or ''), str(proposta.get('data_inicio') or ''),
                           [round(_total_itens(k, v), 2) for k, v in (itens or {}).items()]))
             versao = hashlib.md5(assin.encode()).hexdigest()[:8]
-            baixar_pdf("Baixar PDF", f"proposta_det_{proposta_id}_{versao}", _gerar)
+            livre = False
+            if st.session_state.get("somente_leitura"):   # Plano Grátis: a primeira proposta tem PDF
+                from utils import plano_gratis
+                from utils.database import engine as _eng_pg, get_usuario_id_from_session
+                livre = plano_gratis.proposta_livre(_eng_pg, get_usuario_id_from_session(), proposta_id)
+            baixar_pdf("Baixar PDF", f"proposta_det_{proposta_id}_{versao}", _gerar, livre=livre)
         with c3:
             ini = _data(proposta.get('data_inicio'))
             if status in ('finalizada', 'recusada'):

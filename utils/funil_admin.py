@@ -50,7 +50,7 @@ def carregar(engine, desde: date, ate: date):
                        "canal TEXT, PRIMARY KEY (usuario_id, dia))"))
     with engine.connect() as c:
         return [dict(r) for r in c.execute(text(
-            "SELECT p.usuario_id, lower(coalesce(p.email, '')) AS email, p.data_cadastro, p.plano, p.role, "
+            "SELECT p.usuario_id, lower(coalesce(p.email, '')) AS email, p.data_cadastro, p.plano, p.role, p.onboarding, "
             " p.assinatura_origem, p.origem_cadastro, (coalesce(p.precificacao, '') NOT IN ('', '{}', 'null')) AS precificacao, "
             " (SELECT canal FROM eventos_funil e WHERE e.usuario_id = p.usuario_id AND e.nome = 'conta_criada') AS canal, "
             " (SELECT criado_em FROM eventos_funil e WHERE e.usuario_id = p.usuario_id AND e.nome = 'conta_criada') AS criada_em, "
@@ -80,7 +80,9 @@ def _situacao(linha, dias_trial_de):
     perfil = {"plano": linha.get("plano"), "role": linha.get("role"), "email": linha.get("email"),
               "data_cadastro": linha.get("data_cadastro")}
     if is_pro(perfil):
-        return "assinou"
+        from utils.plano_gratis import marcada
+        # teste com cartão (utils/plano_gratis.py): só vira assinatura no primeiro pagamento
+        return "em_teste" if marcada(linha.get("onboarding")) and not linha.get("assinou_canal") else "assinou"
     if (linha.get("plano") or "").lower() == "cancelado":
         return "cancelou"
     return "teste_terminado" if trial_expirado(perfil, dias_trial_de(linha["usuario_id"])) else "em_teste"

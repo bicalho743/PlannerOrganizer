@@ -836,6 +836,8 @@ try:
     _dias_conta = dias_trial_da_conta(_engine_trial, _uid_trial)
     st.session_state["dias_trial_conta"] = _dias_conta
     st.session_state["somente_leitura"] = bool(trial_expirado(_perfil_trial, _dias_conta))
+    from utils import plano_gratis as _pg_trial   # cartão depois da proposta: Plano Grátis até começar os 7 dias
+    st.session_state["plano_gratis"] = st.session_state["somente_leitura"] and _pg_trial.pode_testar(_engine_trial, _uid_trial)
 except Exception as _e_trial:
     # Fail-open: se der erro ao checar, NÃO bloqueia (não trava quem pagou).
     print(f"[trial] erro ao verificar bloqueio: {_e_trial}")
@@ -880,7 +882,8 @@ if ('usuario_id' in st.session_state and st.session_state.usuario_id) or \
             _selo_menu = '<span class="sb-selo sb-selo-pro">PRO</span>' + (
                 f'<span class="sb-selo-origem">pelo {_origem_selo}</span>' if _origem_selo else '')
         elif _perfil_menu and st.session_state.get("somente_leitura"):
-            _selo_menu = '<span class="sb-selo sb-selo-consulta">Modo consulta</span>'
+            _selo_menu = ('<span class="sb-selo sb-selo-consulta">' +
+                          ("Plano Grátis" if st.session_state.get("plano_gratis") else "Modo consulta") + '</span>')
         elif _perfil_menu:
             _d_selo = _dias_selo(_perfil_menu, st.session_state.get('dias_trial_conta') or 7)
             _selo_menu = f'<span class="sb-selo sb-selo-trial">Teste grátis · {_d_selo} dia{"s" if _d_selo != 1 else ""}</span>'
@@ -899,12 +902,13 @@ if ('usuario_id' in st.session_state and st.session_state.usuario_id) or \
             _d = _dias_menu(_perfil_menu, st.session_state.get('dias_trial_conta') or 7)
             with st.sidebar.container(key="cta_trial"):
                 if st.session_state.get("somente_leitura"):
-                    st.markdown('<div class="sb-trial">Teste grátis <b>encerrado</b> · modo consulta</div>',
+                    st.markdown('<div class="sb-trial">Use tudo por <b>7 dias grátis</b></div>' if st.session_state.get("plano_gratis")
+                                else '<div class="sb-trial">Teste grátis <b>encerrado</b> · modo consulta</div>',
                                 unsafe_allow_html=True)
                 else:
                     st.markdown(f'<div class="sb-trial">Teste grátis · <b>{_d} dia{"s" if _d != 1 else ""}</b> restante{"s" if _d != 1 else ""}</div>',
                                 unsafe_allow_html=True)
-                if st.button("Assinar agora", key="sb_assinar", icon=":material/workspace_premium:", use_container_width=True):
+                if st.button("Começar 7 dias grátis" if st.session_state.get("plano_gratis") else "Assinar agora", key="sb_assinar", icon=":material/workspace_premium:", use_container_width=True):
                     st.session_state.current_page = "Plano"
                     st.rerun()
     except Exception:

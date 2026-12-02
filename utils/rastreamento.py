@@ -106,6 +106,10 @@ def compra_se_assinante(perfil, uid):
     from utils.trial import is_pro
     if not uid or not is_pro(perfil):
         return
+    from utils import plano_gratis
+    from utils.database import engine
+    if plano_gratis.em_teste_com_cartao(engine, uid):   # ainda nos 7 dias: nenhum pagamento, não é compra
+        return
     components.html(f"""
 <script>
 (function(){{

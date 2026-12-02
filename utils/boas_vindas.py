@@ -56,7 +56,7 @@ O melhor jeito de sentir a diferença é fazer a sua <b>primeira proposta</b> ho
 <li style="margin-bottom:6px"><b>Gere o PDF</b> com a sua marca e mande pelo WhatsApp.</li>
 </ol>
 <p style="margin:0 0 22px;text-align:center"><a href="{APP_URL}" style="background:#C9A84C;color:#0D1B2A;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:24px;display:inline-block">Criar minha primeira proposta</a></p>
-<p style="margin:0 0 14px">Você tem <b>7 dias grátis com tudo liberado</b>. Use também no celular:
+<p style="margin:0 0 14px">Você pode usar tudo por <b>7 dias grátis</b>. Use também no celular:
 <a href="{PLAY}" style="color:#8A6D12">Android</a> · <a href="{APP_STORE}" style="color:#8A6D12">iPhone</a>.</p>
 <p style="margin:0 0 14px">Ficou com alguma dúvida? É só <b>responder este e-mail</b> que a gente te ajuda.</p>
 <p style="margin:18px 0 0">Um abraço,<br><b>Equipe Planner Organiza</b><br><span style="color:#6B7C94;font-size:13px">Gestão para personal organizers</span></p>
@@ -66,7 +66,7 @@ O melhor jeito de sentir a diferença é fazer a sua <b>primeira proposta</b> ho
     texto = (f"{ola}\n\nAqui é a equipe do Planner Organiza. Que bom ter você aqui!\n\n"
              "Faça a sua primeira proposta hoje (uns 5 minutos):\n1. Cadastre um cliente.\n2. Crie a proposta com o "
              "serviço e o valor.\n3. Gere o PDF com a sua marca e mande pelo WhatsApp.\n\n"
-             f"Entrar: {APP_URL}\nAndroid: {PLAY}\niPhone: {APP_STORE}\n\nVocê tem 7 dias grátis com tudo liberado. "
+             f"Entrar: {APP_URL}\nAndroid: {PLAY}\niPhone: {APP_STORE}\n\nVocê pode usar tudo por 7 dias grátis. "
              "Ficou com dúvida? É só responder este e-mail.\n\nUm abraço,\nEquipe Planner Organiza")
     return assunto, corpo, texto
 

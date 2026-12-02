@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Optional
 import pandas as pd
 import os
+import re
 import requests
 import stripe
 from pydantic import BaseModel
@@ -136,14 +137,30 @@ def _em_modo_consulta(uid: str) -> bool:
         return False  # na dúvida, não bloqueia
 
 
+_ROTA_GRATIS = re.compile(r"^/(?:pdf/proposta/(\d+)/comercial|propostas/(\d+)/enviada)/?$")
+
+
+def _primeira_proposta_gratis(uid: str, metodo: str, caminho: str) -> bool:
+    """Plano Grátis: o PDF da primeira proposta e o "Enviada" dela continuam liberados (utils/plano_gratis.py)."""
+    m = _ROTA_GRATIS.match(caminho)
+    if not m or (m.group(1) and metodo != "GET") or (m.group(2) and metodo != "POST"):
+        return False
+    from utils import plano_gratis
+    from utils.database import engine as _engine
+    return plano_gratis.proposta_livre(_engine, uid, m.group(1) or m.group(2))
+
+
 @api.middleware("http")
 async def bloquear_no_modo_consulta(request: Request, call_next):
     caminho = request.url.path
     grava = request.method in ("POST", "PUT", "PATCH", "DELETE")
     if (grava or caminho.startswith("/pdf/")) and not caminho.startswith(_LIVRES_NO_CONSULTA):
         uid = _uid_da_requisicao(request)
-        if uid and _em_modo_consulta(uid):
-            return JSONResponse(status_code=402, content={"detail": MENSAGEM_CONSULTA, "codigo": MODO_CONSULTA})
+        if uid and _em_modo_consulta(uid) and not _primeira_proposta_gratis(uid, request.method, caminho):
+            from utils import plano_gratis
+            from utils.database import engine as _engine
+            msg = plano_gratis.MENSAGEM if plano_gratis.pode_testar(_engine, uid) else MENSAGEM_CONSULTA
+            return JSONResponse(status_code=402, content={"detail": msg, "codigo": MODO_CONSULTA})
     resposta = await call_next(request)
     if caminho.startswith("/pdf/proposta/") and resposta.status_code == 200:
         uid = _uid_da_requisicao(request)  # token já está em cache: não consulta o Firebase de novo
@@ -916,6 +933,9 @@ async def get_perfil(uid: str = Depends(verify_firebase_token)):
                     from utils.trial import trial_expirado, dias_restantes_trial, is_pro
                     _dias = _dias_trial_da_conta(uid)
                     perfil["modo_consulta"] = trial_expirado(perfil, _dias)
+                    from utils import plano_gratis as _pg
+                    from utils.database import engine as _eng_pg
+                    perfil["plano_gratis"] = bool(perfil["modo_consulta"]) and _pg.pode_testar(_eng_pg, uid)
                     from utils.trial import cleo_liberada
                     perfil["cleo_liberada"] = cleo_liberada(perfil)
                     perfil["dias_restantes_trial"] = None if is_pro(perfil) else dias_restantes_trial(perfil, _dias)
@@ -2114,7 +2134,9 @@ async def onboarding_concluir(request: Request, uid: str = Depends(verify_fireba
         dados = {}
     if _em_modo_consulta(uid):
         return {"gravado": False}
-    resumo = oc.gravar(get_db(uid), oc.normalizar(dados if isinstance(dados, dict) else {}), "app_onboarding_v2")
+    dados = dados if isinstance(dados, dict) else {}
+    # cartao: o app 1.0.25 só manda quando a loja oferece os 7 dias grátis neste celular (utils/plano_gratis.py)
+    resumo = oc.gravar(get_db(uid), oc.normalizar(dados), "app_onboarding_v2", cartao=dados.get("cartao") is True)
     return {"gravado": bool(resumo), **(resumo or {})}
 
 # ── WEBHOOK STRIPE ────────────────────────────────────────────────────────────
@@ -2277,7 +2299,8 @@ async def stripe_webhook(request: Request):
                 _plano = plano_de("", getattr(_rec, "interval", ""), getattr(_rec, "interval_count", 1)) if _rec else "outro"
             except Exception:
                 _plano = "outro"
-            _funil_stripe(getattr(obj, "customer", None), "assinou", f"stripe:{_plano}")
+            if int(getattr(obj, "amount_paid", 0) or 0) > 0:   # fatura de R$ 0,00 = começo do teste com cartão
+                _funil_stripe(getattr(obj, "customer", None), "assinou", f"stripe:{_plano}")
 
     elif event["type"] == "customer.subscription.deleted":
         sub = event["data"]["object"]

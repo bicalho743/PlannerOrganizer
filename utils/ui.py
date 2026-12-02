@@ -197,11 +197,12 @@ def baixar_pdf_pronto(rotulo, dados, nome, key):
     link_pdf(rotulo, salvo[1], salvo[2], f"dlb_{key}")
 
 
-def baixar_pdf(rotulo, key, gerar, legenda=None):
+def baixar_pdf(rotulo, key, gerar, legenda=None, livre=False):
     """Botão "Baixar ..." de um clique para um PDF gerado só quando a pessoa pede.
 
     gerar() devolve (caminho, nome_arquivo, erro). No primeiro clique o PDF é gerado, publicado num endereço que
-    não expira com a tela (publicar_pdf) e baixado na hora; depois o botão vira um link direto para ele."""
+    não expira com a tela (publicar_pdf) e baixado na hora; depois o botão vira um link direto para ele.
+    livre=True: gera mesmo em modo consulta (primeira proposta do Plano Grátis)."""
     estado, auto = f"_pdf_{key}", f"_pdf_{key}_auto"
     salvo = st.session_state.get(estado)
     st.markdown(CSS_BAIXAR_PDF, unsafe_allow_html=True)
@@ -215,10 +216,12 @@ def baixar_pdf(rotulo, key, gerar, legenda=None):
         clicou = st.button(rotulo, key=f"gen_{key}", icon=":material/download:", use_container_width=True)
     if legenda:
         st.caption(legenda)
-    if clicou and _somente_leitura():
+    if clicou and not livre and _somente_leitura():
         return
     if clicou:
-        with st.spinner("Preparando o PDF…"):
+        from contextlib import nullcontext
+        from utils.somente_leitura import liberar_pdf
+        with st.spinner("Preparando o PDF…"), (liberar_pdf() if livre else nullcontext()):
             caminho, nome, erro = gerar()
         if caminho:
             try:

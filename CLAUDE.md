@@ -118,10 +118,17 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   em Sua hora > Taxas (o campo mostra o valor como aviso). Testes: `tests/test_dias_assistente.py`.
 
 ## Onde paramos (02/12/2026) — LER PRIMEIRO
-- Assistente cobrada **à parte** no onboarding (decisão da dona): o preço da personal fica inteiro e somam as horas das assistentes ×
-  `assist_hora` (R$ 30, ajustável), sem margem. Só vale quando o app manda `assist_hora` (1.0.25 em diante); app antigo e site seguem
-  na conta anterior (`utils/onboarding_conta._assistente_a_parte`, testes em `tests/test_assistente_a_parte.py`).
-- Falta decidir/fazer: a mesma regra no onboarding do site e em Precificação / Nova proposta (`orcamento_completo` ainda divide as horas).
+- Assistente cobrada **à parte** em tudo (decisão da dona): o preço da personal fica inteiro e somam as horas das assistentes × o valor
+  da hora delas (R$ 30 de partida, ajustável), sem margem. Vale em Precificação, Nova proposta (`orcamento_completo`), onboarding do
+  site e do app 1.0.25. Só o onboarding do app até a 1.0.24 (que não manda `assist_hora`) usa a conta antiga (`preco_projeto`).
+- **Cartão depois da proposta** (`utils/plano_gratis.py`, `utils/checkout_teste.py`, tela em `pages/plano.py`): conta nova marcada com
+  `cartao` em `perfis.onboarding` não ganha os 7 dias automáticos: fica no Plano Grátis (Precificação + 1ª proposta com PDF) até pôr o
+  cartão, e aí tem 7 dias de Pro com cobrança no fim. Contas sem a marca não mudam; convite segue valendo sem cartão.
+  - **Site: DESLIGADO.** Para ligar, na mesma hora: `CARTAO_APOS_PROPOSTA=1` no serviço do site no Render E levar para a `main` da
+    landing a branch `claude/cartao-apos-proposta` (tira o "sem cartão"). Se o Stripe não responder, a conta nova cai nos 7 dias sem
+    cartão. Testado com Stripe simulado e no modo de teste; falta um cadastro de verdade com a chave ligada.
+  - App: liga sozinho quando a loja oferece o teste (ver o CLAUDE.md do planner-app).
+- Testes no PC sem Docker: pacote npm `embedded-postgres` na porta 5499 com SSL (221 testes passando em 02/12).
 - O resto do estado de 30/11 está na branch `claude/dreamy-bohr-1tib91` (botão "Entre para baixar o Planner", não publicado) e no
   CLAUDE.md do planner-app.
 

@@ -14,9 +14,22 @@ import streamlit as st
 MENSAGEM = "Seu teste grátis terminou. Assine para voltar a cadastrar, editar e gerar PDFs."
 
 
+def gratis():
+    """Conta do Plano Grátis que ainda pode começar os 7 dias com cartão (utils/plano_gratis.py)?"""
+    try:
+        return bool(st.session_state.get("plano_gratis"))
+    except Exception:
+        return False
+
+
+def mensagem():
+    from utils import plano_gratis
+    return plano_gratis.MENSAGEM if gratis() else MENSAGEM
+
+
 class ContaSomenteLeitura(Exception):
     def __init__(self):
-        super().__init__(MENSAGEM)
+        super().__init__(mensagem())
 
 
 def ativo():
@@ -34,7 +47,7 @@ def tentou():
     aparece na hora (também dentro de fragmentos, onde o fim da execução do app não roda)."""
     try:
         st.session_state["_bloqueio_tentado"] = True
-        st.toast(MENSAGEM, icon=":material/workspace_premium:")
+        st.toast(mensagem(), icon=":material/workspace_premium:")
     except Exception:
         pass
 
@@ -98,6 +111,7 @@ class liberar_pdf:
     """Gera PDF mesmo em modo consulta (ex.: o manual do sistema)."""
     def __enter__(self):
         self._t = _liberado.set(True)
+        return self
 
     def __exit__(self, *exc):
         _liberado.reset(self._t)
@@ -157,11 +171,13 @@ def faixa():
         return
     with st.container(key="aviso_consulta"):
         c1, c2 = st.columns([4, 1.2], vertical_alignment="center")
-        c1.markdown('<div class="ro-faixa"><b>Seu teste grátis terminou.</b> Você continua vendo tudo o que '
+        c1.markdown('<div class="ro-faixa"><b>Você está no Plano Grátis.</b> Precificação e a sua primeira proposta são '
+                    'suas. Para usar todo o resto, comece os 7 dias grátis do Pro.</div>' if gratis() else
+                    '<div class="ro-faixa"><b>Seu teste grátis terminou.</b> Você continua vendo tudo o que '
                     'cadastrou. Para cadastrar, editar e gerar PDFs, assine o Planner Organiza.</div>',
                     unsafe_allow_html=True)
         with c2, st.container(key="cta_assinar_consulta"):
-            if st.button("Assinar agora", key="ro_assinar", icon=":material/workspace_premium:", use_container_width=True):
+            if st.button("Começar 7 dias grátis" if gratis() else "Assinar agora", key="ro_assinar", icon=":material/workspace_premium:", use_container_width=True):
                 st.session_state.current_page = "Plano"
                 st.rerun()
 
@@ -179,9 +195,11 @@ def janela_se_tentou():
     if not (ativo() and st.session_state.pop("_bloqueio_tentado", False)):
         return False
 
-    @st.dialog("Assine para continuar")
+    @st.dialog("Comece os 7 dias grátis" if gratis() else "Assine para continuar")
     def _janela():
-        st.markdown("**Seu teste grátis terminou.** Os seus dados estão guardados e você pode consultar "
+        st.markdown("**Isso faz parte do Plano Pro.** Use tudo por 7 dias grátis: clientes, agenda, financeiro, MEI e "
+                    "propostas sem limite. Cancele antes do fim e nada é cobrado." if gratis() else
+                    "**Seu teste grátis terminou.** Os seus dados estão guardados e você pode consultar "
                     "tudo. Para cadastrar, editar, aprovar propostas e gerar PDFs, escolha um plano.")
         c1, c2 = st.columns(2)
         with c1, st.container(key="cta_ver_planos"):
