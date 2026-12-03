@@ -809,7 +809,7 @@ try:
             except Exception:
                 pass
             st.session_state["_acesso_funil"] = _marca_acesso
-    # conta criada hoje = cadastro (e-mail ou Google); plano ativo pela 1ª vez = compra
+    # conta criada hoje = cadastro (e-mail ou Google); começo do teste e 1º pagamento: assinatura_do_site
     from datetime import date as _date
     from utils.trial import _data_cadastro_para_date
     if _uid_trial and _data_cadastro_para_date((_perfil_trial or {}).get("data_cadastro")) == _date.today():
@@ -839,7 +839,7 @@ try:
                 print(f"[afiliados] conta {_uid_trial} ligada ao código {_ref}")
             except Exception as _e_ref:
                 print(f"[afiliados] link {_ref}: {_e_ref}")
-    rastreamento.compra_se_assinante(_perfil_trial, _uid_trial)
+    rastreamento.assinatura_do_site(_perfil_trial, _uid_trial)
     # Teste grátis acabou e sem assinatura: a conta continua entrando, em modo consulta
     # (vê tudo, não grava nem gera PDF; utils/somente_leitura.py)
     # conta com convite tem mais dias de teste (utils/convites.py); sem convite valem os 7 padrão

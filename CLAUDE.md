@@ -128,6 +128,9 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
 - Conexão caída: `app.py` mostra "Sem conexão. Reconectando…" e uma linha dourada enquanto processa (a barra do Streamlit fica escondida).
 - Plano e cobrança (`pages/plano.py`): planos em cards. No Plano Grátis o `st.radio` `pl_teste_plano` vira 3 cards por CSS, com o resumo da cobrança (`pl_resumo`) e o quadro `INCLUI` (benefícios, o mesmo nas duas situações).
 - "Gerenciar assinatura" e "Começar 7 dias grátis" vão ao Stripe com um clique, na mesma aba (`_ir_para` em `pages/plano.py`).
+- **Medição da Meta no site (03/12):** `rastreamento.assinatura_do_site` manda StartTrial (pôs o cartão) e Purchase (1º pagamento) com o valor do plano
+  (`PRECOS`; mudou preço, mudar ali), uma vez por conta, só do que o webhook do Stripe gravou (`teste_cartao`, `assinou`). Pro de cortesia, estorno e compra
+  pelo celular não contam. O aviso sai do navegador quando a pessoa **abre o site** depois do fato: quem pagou e não voltou ao site não aparece na Meta.
 - **Stripe (03/12):** a página "Gerenciar assinatura" ganhou título, Termos, Privacidade e volta para o site. Estorno feito pela API fica parado até
   alguém aprovar no próprio Stripe (`approval_required`): **não repetir o pedido**, conferir `amount_refunded` antes. Imagem de produto não vai pelo Executor
   (a lista `images` dá HTTP 400): pôr no painel, junto com logo, cores e nome público.

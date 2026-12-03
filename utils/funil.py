@@ -17,7 +17,9 @@ from sqlalchemy import text
 
 EVENTOS = ("conta_criada", "primeiro_pdf", "planos_vistos", "boas_vindas", "boas_vindas_ok", "boas_vindas_erro",
            # desde 30/11/2026 (funil do OpenBot): 1ª precificação salva, 1ª assinatura (canal = plano) e 1º estorno
-           "primeira_precificacao", "assinou", "estornou")
+           "primeira_precificacao", "assinou", "estornou",
+           # desde 03/12/2026: começou os 7 dias com cartão no site; e o que já foi avisado à Meta (utils/rastreamento.py)
+           "teste_cartao", "meta_teste", "meta_compra")
 
 ETAPAS = [
     ("cadastro", "Criou a conta"),

@@ -11,7 +11,8 @@ Funis que importam para anúncio no Instagram:
   CompleteRegistration / sign_up      conta criada
   PrimeiraProposta / primeira_proposta ativação
   InitiateCheckout / begin_checkout   clicou em assinar (onclick nos links de pagamento)
-  Purchase / purchase                 plano ativo pela primeira vez
+  StartTrial / start_trial            pôs o cartão e começou os 7 dias (pelo site)
+  Purchase / purchase                 1º pagamento confirmado pelo Stripe, com o valor do plano
 """
 import json
 
@@ -101,28 +102,36 @@ def onclick_checkout(plano, valor):
             f"window.fbq&&fbq('track','InitiateCheckout',{p})\"")
 
 
-def compra_se_assinante(perfil, uid):
-    """Purchase uma vez por pessoa, na primeira vez que o app a vê com plano ativo."""
+# valor da 1ª cobrança de cada plano do site (mudou o preço no Stripe, muda aqui e em pages/plano.py)
+PRECOS = {"mensal": 59.9, "trimestral": 149.9, "anual": 479.9}
+ANUAL_INDICADA = 429.9
+
+
+def assinatura_do_site(perfil, uid):
+    """StartTrial (pôs o cartão) e Purchase (1º pagamento), uma vez por conta, pelo que o webhook do Stripe gravou em
+    eventos_funil. Compra pelo celular fica de fora (o RevenueCat já avisa a Meta) e Pro de cortesia também."""
     from utils.trial import is_pro
-    if not uid or not is_pro(perfil):
+    if not uid or not is_pro(perfil) or st.session_state.get("_po_compra_vista") == uid:
         return
-    from utils import plano_gratis
+    from sqlalchemy import text
+    from utils import funil
     from utils.database import engine
-    if plano_gratis.em_teste_com_cartao(engine, uid):   # ainda nos 7 dias: nenhum pagamento, não é compra
-        return
-    components.html(f"""
-<script>
-(function(){{
-  var w = window.parent, chave = 'po_compra_{uid}', n = 0;
-  try {{ if (w.localStorage.getItem(chave)) return; }} catch (x) {{ return; }}
-  var t = setInterval(function(){{
-    if (!(w.gtag && w.fbq) && ++n < 50) return;
-    clearInterval(t);
-    var anual = (w.localStorage.getItem('po_plano') === 'anual');
-    var p = {{value: anual ? 199.9 : 39.9, currency: 'BRL'}};
-    w.localStorage.setItem(chave, '1');
-    if (w.gtag) w.gtag('event', 'purchase', p);
-    if (w.fbq) w.fbq('track', 'Purchase', p);
-  }}, 100);
-}})();
-</script>""", height=0)
+    try:
+        with engine.connect() as c:
+            ev = dict(c.execute(text("SELECT nome, COALESCE(canal, '') FROM eventos_funil WHERE usuario_id = :u AND nome IN "
+                                     "('teste_cartao', 'assinou', 'estornou', 'meta_teste', 'meta_compra')"), {"u": uid}).fetchall())
+        if "assinou" in ev:
+            st.session_state["_po_compra_vista"] = uid
+            origem, _, plano = ev["assinou"].partition(":")
+            if origem != "stripe" or "estornou" in ev or not funil.registrar(engine, uid, "meta_compra", plano):
+                return
+            valor = PRECOS.get(plano)
+            if plano == "anual":
+                from utils.afiliados import tem_desconto_indicada
+                valor = ANUAL_INDICADA if tem_desconto_indicada(engine, uid) else valor
+            evento("purchase", "Purchase", {"currency": "BRL", "content_name": plano, **({"value": valor} if valor else {})},
+                   uma_vez=f"po_compra_{uid}")
+        elif "teste_cartao" in ev and funil.registrar(engine, uid, "meta_teste", "site"):
+            evento("start_trial", "StartTrial", {"currency": "BRL", "value": 0}, uma_vez=f"po_teste_{uid}")
+    except Exception as e:   # medição não pode atrapalhar o uso
+        print(f"[rastreamento] {uid}: {e}")

@@ -113,12 +113,51 @@ def test_fatura_zero_do_teste_nao_conta_como_assinatura(app, monkeypatch):
         eventos.append({"id": "evt", "object": "event", "type": tipo, "data": {"object": obj}})
         assert c.post("/webhook/stripe", content=b"{}", headers={"stripe-signature": "x"}).status_code == 200
     cus = "cus_" + uid
-    enviar("checkout.session.completed", {"object": "checkout.session", "client_reference_id": uid, "customer": cus})
+    enviar("checkout.session.completed", {"object": "checkout.session", "client_reference_id": uid, "customer": cus, "amount_total": 0})
     enviar("invoice.paid", {"object": "invoice", "id": "in_0", "customer": cus, "amount_paid": 0})
     assert c.get("/perfil").json()["modo_consulta"] is False and plano_gratis.em_teste_com_cartao(engine, uid)
     enviar("invoice.paid", {"object": "invoice", "id": "in_1", "customer": cus, "amount_paid": 5990})
     assert not plano_gratis.em_teste_com_cartao(engine, uid)
     assert funil.registrar(engine, uid, "assinou", "x") is False   # já estava registrado
+    assert funil.registrar(engine, uid, "teste_cartao", "x") is False
+
+
+def test_meta_recebe_teste_e_compra_com_o_valor_certo(app, monkeypatch):
+    from utils import afiliados, funil, rastreamento as r
+    from utils.database import engine
+    c, uid = app
+    pro, enviados, sessao = {"plano": "pro"}, [], {}
+    monkeypatch.setattr(r, "st", NS(session_state=sessao))
+    monkeypatch.setattr(r, "evento", lambda ga, meta, params=None, uma_vez=None: enviados.append((meta, params.get("value"))))
+
+    def abre(perfil=pro, nova=True):
+        sessao.clear() if nova else None
+        r.assinatura_do_site(perfil, uid)
+        feitos = enviados[:]
+        enviados.clear()
+        return feitos
+
+    def zera():
+        with engine.begin() as con:
+            con.execute(text("DELETE FROM eventos_funil WHERE usuario_id = :u"), {"u": uid})
+    funil.criar_tabela(engine)
+    assert abre() == []                                        # Pro de cortesia: nenhum pagamento
+    funil.registrar(engine, uid, "teste_cartao", "site")
+    assert abre({"plano": "gratuito"}) == []
+    assert abre() == [("StartTrial", 0)] and abre() == []      # uma vez por conta, mesmo em outro aparelho
+    funil.registrar(engine, uid, "assinou", "stripe:trimestral")
+    assert abre() == [("Purchase", 149.9)] and abre() == []
+    for canal, indicada, valor in (("stripe:mensal", False, 59.9), ("stripe:anual", False, 479.9), ("stripe:anual", True, 429.9),
+                                   ("stripe:outro", False, None)):
+        zera()
+        monkeypatch.setattr(afiliados, "tem_desconto_indicada", lambda *a, i=indicada: i)
+        funil.registrar(engine, uid, "assinou", canal)
+        assert abre() == [("Purchase", valor)]
+    for canal, extra in (("google:mensal", None), ("stripe:mensal", "estornou")):   # o celular avisa por lá; estorno não é venda
+        zera()
+        funil.registrar(engine, uid, "assinou", canal)
+        funil.registrar(engine, uid, extra, "stripe")
+        assert abre() == []
 
 
 def test_checkout_usa_o_preco_do_link_e_pede_cartao(monkeypatch):

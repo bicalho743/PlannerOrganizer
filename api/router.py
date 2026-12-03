@@ -2285,6 +2285,10 @@ async def stripe_webhook(request: Request):
                              "stripe_customer_id = COALESCE(NULLIF(%s, ''), stripe_customer_id) WHERE usuario_id = %s",
                              (customer_id, conta))
                 print(f"[webhook] plano ativado: conta={conta} cliente={customer_id}")
+                if getattr(session, "amount_total", None) == 0:   # nada cobrado hoje = 7 dias com cartão (utils/checkout_teste.py)
+                    from utils import funil as _f_teste
+                    from utils.database import engine as _eng_teste
+                    _f_teste.registrar(_eng_teste, conta, "teste_cartao", "site")
             else:
                 print(f"[webhook] ATENCAO: pagamento uid={uid or '(nenhum)'} email={email} sem perfil correspondente — plano NAO ativado")
             _conn.commit()
