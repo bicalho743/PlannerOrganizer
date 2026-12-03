@@ -126,6 +126,7 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   acesso, indicação, convite): tabela nova que o site grava sozinho precisa entrar ali, senão o aviso volta em qualquer clique.
 - Tela "Agora é só enviar" em duas colunas no computador; clicar num menu sai dela. CSS das boas-vindas preso ao `stMain` (pintava o menu de preto).
 - Conexão caída: `app.py` mostra "Sem conexão. Reconectando…" e uma linha dourada enquanto processa (a barra do Streamlit fica escondida).
+- Plano e cobrança (`pages/plano.py`): planos em cards. No Plano Grátis o `st.radio` `pl_teste_plano` vira 3 cards por CSS, com o resumo da cobrança (`pl_resumo`) e o quadro `INCLUI` (benefícios, o mesmo nas duas situações).
 - Nome do PDF com acento (`ui.publicar_pdf`): a pessoa vê "Proposta_João_1.pdf"; no endereço vai sem acento.
 - **Boas-vindas do site com uma informação por tela** (03/12), na ordem do app: `ordem_de` e telas `_t_*` em `utils/onboarding_novo.py`. O estilo
   vai num `<style>` só (vários seguidos vazam como texto). Cabe sem rolar em 360x640, menos a criação de conta, que passa 7 px do fim.

@@ -21,7 +21,7 @@ h1.pl-titulo { margin: 0 !important; padding: 0 !important; font-family: 'Cormor
                font-size: 2.6rem !important; font-weight: 600 !important; color: var(--navy) !important; line-height: 1.15 !important; }
 h1.pl-titulo::after { content: ""; display: block; width: 40px; height: 3px; border-radius: 2px; background: var(--gold); margin-top: 8px; }
 .pl-subt { color: #5B6B80; font-size: .98rem; margin: 10px 0 22px; }
-.pl-status { border: 1px solid #E7E2D6; border-radius: 16px; padding: 18px 20px; background: #fff; margin-bottom: 18px; max-width: 860px; }
+.pl-status { border: 1px solid #E7E2D6; border-radius: 16px; padding: 18px 20px; background: #fff; margin-bottom: 18px; max-width: 1040px; }
 .pl-status .rot { font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #5B6B80; }
 .pl-status .val { font-size: 1.45rem; font-weight: 700; color: var(--navy); margin: 6px 0 4px; }
 .pl-status .sub { font-size: .88rem; color: #5B6B80; line-height: 1.5; }
@@ -31,7 +31,7 @@ h1.pl-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 .pl-status.pro .rot { color: var(--gold); }
 .pl-status.pro .val { color: #fff; }
 .pl-status.pro .sub { color: #C8D1DC; }
-.pl-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 860px; margin-top: 8px; }
+.pl-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 1040px; margin-top: 8px; }
 .pl-card { border: 1px solid #E7E2D6; border-radius: 16px; padding: 20px; background: #fff; position: relative; }
 .pl-card.destaque { border: 2px solid var(--gold); }
 .pl-card .selo { position: absolute; top: -11px; left: 18px; background: var(--gold); color: var(--navy);
@@ -46,10 +46,42 @@ h1.pl-titulo::after { content: ""; display: block; width: 40px; height: 3px; bor
 .pl-card a.cta.primario:hover { background: #B8943D; }
 .pl-card a.cta.secundario { border: 1px solid #E7E2D6; color: var(--navy) !important; background: #fff; }
 .pl-card a.cta.secundario:hover { border-color: var(--gold); }
-.pl-lista { margin: 20px 0 0; padding: 0; list-style: none; color: #4A5B73; font-size: .9rem; max-width: 860px; }
-.pl-lista li { padding: 3px 0; }
-.pl-lista li::before { content: "✓"; color: #2F6B4F; font-weight: 700; margin-right: 8px; }
-@media (max-width: 760px) { .pl-cards { grid-template-columns: 1fr; gap: 20px; } }
+.pl-inclui { border: 1px solid #E7E2D6; border-radius: 16px; padding: 20px 22px; background: #fff; max-width: 1040px; }
+.pl-inclui .tit { font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #80631A; margin-bottom: 14px; }
+.pl-inclui .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px 20px; }
+.pl-inclui .it { display: flex; gap: 11px; align-items: flex-start; }
+.pl-inclui .ic { flex: 0 0 34px; height: 34px; border-radius: 10px; background: #FBF6E6; color: #80631A; overflow: hidden; text-align: center;
+                 font: 400 20px/34px 'Material Symbols Rounded'; font-feature-settings: 'liga'; white-space: nowrap; }
+.pl-inclui b { display: block; color: var(--navy); font-size: .92rem; line-height: 1.3; }
+.pl-inclui small { display: block; color: #5B6B80; font-size: .82rem; line-height: 1.4; margin-top: 2px; }
+/* escolha do plano do teste: o radio vira três cards */
+.st-key-pl_teste_plano, .st-key-pl_teste_plano > div { width: 100% !important; max-width: 1040px; }
+.st-key-pl_teste_plano [role="radiogroup"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; width: 100%; padding-top: 12px; align-items: stretch; }
+.st-key-pl_teste_plano [role="radiogroup"] > div { position: relative; height: auto; align-items: flex-start; margin: 0; padding: 20px 18px 16px; border-radius: 16px;
+    border: 1px solid #E7E2D6; background: #fff; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.st-key-pl_teste_plano [role="radiogroup"] > div:hover { border-color: var(--gold); }
+.st-key-pl_teste_plano [role="radiogroup"] > div:has(input:checked) { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 8px 22px rgba(13,27,42,.08); background: #FFFDF7; }
+.st-key-pl_teste_plano [role="radiogroup"] > div:has(input:focus-visible) { outline: 3px solid rgba(201,168,76,.35); outline-offset: 2px; }
+.st-key-pl_teste_plano label { position: static !important; }
+.st-key-pl_teste_plano label::after { content: ""; position: absolute; inset: 0; cursor: pointer; }  /* o card inteiro é clicável */
+.st-key-pl_teste_plano label p { margin: 0; }
+.st-key-pl_teste_plano label p strong { font-size: 1.02rem; color: var(--navy); }
+.st-key-pl_teste_plano [data-testid="stCaptionContainer"] p { color: #5B6B80; font-size: .86rem; line-height: 1.45; opacity: 1; }
+.st-key-pl_teste_plano [data-testid="stCaptionContainer"] { color: #5B6B80; opacity: 1; }
+.st-key-pl_teste_plano [data-testid="stCaptionContainer"] strong { font-size: 1.75rem; font-weight: 700; line-height: 1.35; color: var(--navy); font-variant-numeric: tabular-nums; }
+.st-key-pl_teste_plano [data-testid="stCaptionContainer"] em { display: block; font-style: normal; font-weight: 600; color: #2F6B4F; }
+.st-key-pl_teste_plano [role="radiogroup"] > div:first-of-type::before { content: "MELHOR PREÇO"; position: absolute; top: -11px; left: 18px;
+    background: var(--gold); color: var(--navy); font-size: .68rem; font-weight: 700; letter-spacing: .06em; padding: 3px 10px; border-radius: 999px; }
+.st-key-pl_resumo { border: 1px solid #E7E2D6; border-radius: 16px; padding: 20px 22px 12px; background: #fff; gap: .7rem; }
+.pl-quando { display: grid; gap: 10px; padding-bottom: 20px; }
+.pl-quando div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; color: #4A5B73; font-size: .95rem; }
+.pl-quando div b { color: var(--navy); font-size: 1.15rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pl-quando div + div { border-top: 1px solid #EFEBE1; padding-top: 10px; }
+.pl-quando p { margin: 0; font-size: .86rem; line-height: 1.45; color: #5B6B80; }
+@media (max-width: 760px) { .pl-cards { grid-template-columns: 1fr; gap: 20px; }
+  .st-key-pl_teste_plano [role="radiogroup"] { grid-template-columns: 1fr; gap: 12px; }
+  .st-key-pl_teste_plano [role="radiogroup"] > div { padding: 16px 16px 12px; }
+  .st-key-pl_teste_plano [data-testid="stCaptionContainer"] strong { font-size: 1.45rem; } }
 @media (max-width: 640px) { h1.pl-titulo { font-size: 2.1rem !important; } }
 </style>
 """
@@ -81,6 +113,24 @@ PL_LOJA_CSS = """<style>
 </style>"""
 
 
+INCLUI = [
+    ("description", "Propostas sem limite", "Em PDF, com a sua marca e as suas cores"),
+    ("group", "Clientes sem limite", "Histórico e serviços de cada uma"),
+    ("event", "Agenda", "Visitas e serviços organizados por dia"),
+    ("payments", "Financeiro", "O que entrou, o que falta receber e os gastos"),
+    ("account_balance", "MEI em dia", "Impostos e limite do ano"),
+    ("bar_chart", "Relatórios", "Também para entregar à cliente"),
+    ("favorite", "Pós-organização", "A hora certa de voltar a falar com cada cliente"),
+    ("devices", "Celular e computador", "A mesma conta no Android, no iPhone e no site"),
+]
+
+
+def _inclui_html():
+    itens = "".join(f'<div class="it"><span class="ic" aria-hidden="true">{i}</span><div><b>{b}</b><small>{s}</small></div></div>'
+                    for i, b, s in INCLUI)
+    return f'<div class="pl-inclui"><div class="tit">Incluído em todos os planos</div><div class="grade">{itens}</div></div>'
+
+
 def _tela_teste(uid, email, engine):
     """Cartão depois da proposta: escolhe o plano, vê quando e quanto será cobrado e vai para o Stripe."""
     from datetime import timedelta
@@ -89,37 +139,44 @@ def _tela_teste(uid, email, engine):
     from utils.visual import hoje
     indicada = tem_desconto_indicada(engine, uid)
     planos = {
+        # link, valor cobrado, período, valor por mês, observação do card
         "anual": (STRIPE_CHECKOUT_ANUAL_INDICADA if indicada else STRIPE_CHECKOUT_ANUAL,
-                  "R$ 429,90" if indicada else "R$ 479,90", "por ano",
-                  "R$ 35,83/mês, com 10% por indicação" if indicada else "R$ 39,99/mês, o melhor preço"),
-        "trimestral": (STRIPE_CHECKOUT_TRIMESTRAL, "R$ 149,90", "a cada 3 meses", "R$ 49,97/mês"),
-        "mensal": (STRIPE_CHECKOUT_MENSAL, "R$ 59,90", "por mês", "sem fidelidade"),
+                  "R$ 429,90" if indicada else "R$ 479,90", "por ano", "R$ 35,83" if indicada else "R$ 39,99",
+                  "10% a menos por indicação" if indicada else "Economia de R$ 238,90 no ano"),
+        "trimestral": (STRIPE_CHECKOUT_TRIMESTRAL, "R$ 149,90", "a cada 3 meses", "R$ 49,97", "Economia de R$ 29,80 por trimestre"),
+        "mensal": (STRIPE_CHECKOUT_MENSAL, "R$ 59,90", "por mês", "R$ 59,90", "Sem fidelidade"),
     }
     dias = plano_gratis.DIAS_TESTE
-    st.markdown(f'<div class="pl-status pro"><span class="rot">Plano Pro</span><div class="val">{dias} dias grátis para usar tudo</div>'
-                '<span class="sub">Clientes, agenda, financeiro, MEI, relatórios e propostas sem limite, no celular e no '
-                'computador.</span></div>', unsafe_allow_html=True)
-    escolha = st.radio("Depois dos 7 dias, qual plano você prefere?", list(planos), key="pl_teste_plano",
-                       format_func=lambda k: f"{k.capitalize()}: {planos[k][1]} {planos[k][2]}",
-                       captions=[v[3] for v in planos.values()])
-    link, preco, periodo, _ = planos[escolha]
+    st.markdown(f'<div class="pl-status pro"><span class="rot">Plano Pro</span>'
+                f'<div class="val">{dias} dias grátis para usar tudo</div>'
+                '<span class="sub">Escolha o plano para depois do teste. O acesso é o mesmo nos três; muda só o valor.</span></div>',
+                unsafe_allow_html=True)
+    escolha = st.radio("Plano para depois dos 7 dias", list(planos), key="pl_teste_plano", label_visibility="collapsed",
+                       format_func=lambda k: f"**{k.capitalize()}**", width="stretch",
+                       captions=[f"**{v[3]}** /mês *{v[4]}* {v[1] + ' ' + v[2] if k != 'mensal' else 'Cancele quando quiser'}".replace("$", "\$")
+                                 for k, v in planos.items()])
+    link, preco, periodo = planos[escolha][:3]
     cobra = f"{hoje() + timedelta(days=dias):%d/%m/%Y}"
-    st.markdown(f'<ul class="pl-lista"><li><b>Hoje:</b> R$ 0,00</li><li><b>Em {cobra}:</b> {preco} no cartão, e depois {periodo}</li>'
-                '<li>Cancele antes dessa data, nesta tela, e nada é cobrado</li></ul>', unsafe_allow_html=True)
-    st.write("")
-    if st.button(f"Começar {dias} dias grátis", key="pl_teste", type="primary", icon=":material/credit_card:"):
-        try:
-            with st.spinner("Abrindo o pagamento seguro…"):
-                url = checkout_teste.criar(link, uid, email, dias, STRIPE_PORTAL_RETURN_URL)
-            # vai sozinho para o Stripe; o botão fica para o navegador que não deixar
-            st.markdown(f'<meta http-equiv="refresh" content="0; url={url}">', unsafe_allow_html=True)
-            st.link_button("Ir para o pagamento seguro", url, icon=":material/open_in_new:")
-        except Exception as e:
-            print(f"[checkout teste] {uid}: {e}", flush=True)
-            st.error("Não consegui abrir o pagamento agora. Tente de novo em alguns minutos; nada foi cobrado.")
-    if st.button("Agora não, continuar no Plano Grátis", key="pl_teste_nao", type="tertiary"):
-        st.session_state.current_page = "Dashboard"
-        st.rerun()
+    resumo, inclui = st.columns([1, 1.55], gap="medium")
+    inclui.markdown(_inclui_html(), unsafe_allow_html=True)
+    with resumo.container(key="pl_resumo"):
+        st.markdown(f'<div class="pl-quando"><div><span>Hoje</span><b>R$ 0,00</b></div>'
+                    f'<div><span>Em {cobra}</span><b>{preco}</b></div>'
+                    f'<p>Plano {escolha}: depois, {preco} {periodo} no cartão. Cancele antes de {cobra}, nesta tela, e nada é cobrado.</p></div>',
+                    unsafe_allow_html=True)
+        if st.button(f"Começar {dias} dias grátis", key="pl_teste", type="primary", use_container_width=True, icon=":material/credit_card:"):
+            try:
+                with st.spinner("Abrindo o pagamento seguro…"):
+                    url = checkout_teste.criar(link, uid, email, dias, STRIPE_PORTAL_RETURN_URL)
+                # vai sozinho para o Stripe; o botão fica para o navegador que não deixar
+                st.markdown(f'<meta http-equiv="refresh" content="0; url={url}">', unsafe_allow_html=True)
+                st.link_button("Ir para o pagamento seguro", url, icon=":material/open_in_new:")
+            except Exception as e:
+                print(f"[checkout teste] {uid}: {e}", flush=True)
+                st.error("Não consegui abrir o pagamento agora. Tente de novo em alguns minutos; nada foi cobrado.")
+        if st.button("Agora não, continuar no Plano Grátis", key="pl_teste_nao", type="tertiary", use_container_width=True):
+            st.session_state.current_page = "Dashboard"
+            st.rerun()
 
 
 def show():
@@ -236,13 +293,9 @@ def show():
         <a class="cta primario" href="{url_anual}" target="_blank" rel="noopener" {onclick_checkout('anual', anual_valor)}>Assinar anual</a>
       </div>
     </div>
-    <ul class="pl-lista">
-      <li>Propostas e relatórios em PDF com a sua marca</li>
-      <li>Clientes, vendas, financeiro e pós-organização</li>
-      <li>Pagamento seguro pelo Stripe (cartão de crédito)</li>
-    </ul>
+    <div style="height:18px"></div>{_inclui_html()}
     <p style="font-size:.85rem;color:#667085;margin-top:14px">
-      Depois de pagar, o plano é liberado em alguns instantes; atualize a página.
+      Pagamento seguro pelo Stripe, no cartão de crédito. Depois de pagar, o plano é liberado em alguns instantes; atualize a página.
       Já assinou e continua em modo consulta? <a href="{STRIPE_PORTAL_LINK}" target="_blank">Confira sua assinatura no portal</a>
       ou escreva para contato@candeiatec.com.br.
     </p>
