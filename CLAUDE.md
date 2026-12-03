@@ -33,7 +33,7 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
 - `perfis.plano` + `perfis.assinatura_origem` (`stripe` | `google` | `apple`) + `assinatura_expira_em`.
   Um canal só derruba o plano que ele mesmo deu (`utils/assinatura.py`).
 - Stripe (site): desde 23/11/2026, links de pagamento mensal R$ 59,90, trimestral R$ 149,90 e anual R$ 479,90 (`pages/perfil.py`;
-  quem assinou antes segue no preço antigo, e os links antigos de R$ 39,90 e R$ 199,90 seguem ativos só para não quebrar nada), **sem códigos promocionais**; o código
+  quem assinou antes segue no preço antigo, e os links antigos de R$ 39,90 e R$ 199,90 foram desativados em 03/12/2026), **sem códigos promocionais**; o código
   ORGANIZA está inativo (cupom 49hDR0oH mantido). Conta Stripe "Coruja Labs".
 - Lojas pelo RevenueCat (projeto `proj1aebd2c2`, acesso `pro`):
   - `POST /webhook/revenuecat`: confere o Authorization com `REVENUECAT_WEBHOOK_AUTH` (aceita com ou sem
