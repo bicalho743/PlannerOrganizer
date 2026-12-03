@@ -141,9 +141,13 @@ def publicar_pdf(caminho_ou_bytes, nome):
                 shutil.rmtree(cam, ignore_errors=True)
         except OSError:
             pass
-    nome = re.sub(r"[^\w.\-]+", "_", str(nome or "documento.pdf"), flags=re.ASCII).strip("_") or "documento.pdf"
-    if not nome.lower().endswith(".pdf"):
-        nome += ".pdf"
+    import unicodedata
+    visto = re.sub(r"[^\w.\-]+", "_", unicodedata.normalize("NFC", str(nome or ""))).strip("_") or "documento.pdf"   # nome que a pessoa vê
+    if not visto.lower().endswith(".pdf"):
+        visto += ".pdf"
+    # no endereço, o mesmo nome sem acento (João -> Joao): funciona em qualquer navegador e no WhatsApp
+    nome = unicodedata.normalize("NFKD", visto).encode("ascii", "ignore").decode().strip("_")
+    nome = nome if len(nome) > 4 else "documento.pdf"
     token = secrets.token_hex(16)
     pasta = os.path.join(_PASTA_PDF, token)
     os.makedirs(pasta)
@@ -153,7 +157,7 @@ def publicar_pdf(caminho_ou_bytes, nome):
             f.write(caminho_ou_bytes)
     else:
         shutil.copyfile(caminho_ou_bytes, destino)
-    return f"app/static/_pdf/{token}/{nome}", nome
+    return f"app/static/_pdf/{token}/{nome}", visto
 
 
 def link_pdf(rotulo, url, nome, key, auto=False):

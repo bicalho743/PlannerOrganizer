@@ -50,6 +50,18 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed"
 )
+# A barra do Streamlit fica escondida: sem isto, com a conexão caída o toque não faz nada e a tela não diz por quê.
+# O Streamlit reconecta sozinho; o aviso some quando volta. A linha dourada mostra que o toque foi recebido.
+st.markdown("""<style>
+[data-testid="stApp"]::after { position:fixed; z-index:999999; pointer-events:none; opacity:0; }
+[data-testid="stApp"]:not([data-test-connection-state="CONNECTED"])::after { content:"Sem conexão. Reconectando, espere um instante…"; left:50%;
+  top:14px; transform:translateX(-50%); width:max-content; max-width:88vw; box-sizing:border-box; background:#0D1B2A; color:#fff; padding:11px 18px; border-radius:14px;
+  font-size:.92rem; text-align:center; box-shadow:0 8px 24px rgba(13,27,42,.3); animation:po-aviso .3s 1.5s forwards; }
+[data-testid="stApp"][data-test-connection-state="CONNECTED"][data-test-script-state="running"]::after { content:""; left:0; top:0; height:3px; width:100%;
+  background:#C9A84C; transform-origin:left; animation:po-aviso .1s .4s forwards, po-linha 2.5s .4s ease-out both; }
+@keyframes po-aviso { to { opacity:1; } }
+@keyframes po-linha { from { transform:scaleX(.05); } to { transform:scaleX(.9); } }
+</style>""", unsafe_allow_html=True)
 from utils.pwa_inject import inject_pwa
 inject_pwa()
 
@@ -909,6 +921,7 @@ if ('usuario_id' in st.session_state and st.session_state.usuario_id) or \
                     st.markdown(f'<div class="sb-trial">Teste grátis · <b>{_d} dia{"s" if _d != 1 else ""}</b> restante{"s" if _d != 1 else ""}</div>',
                                 unsafe_allow_html=True)
                 if st.button("Começar 7 dias grátis" if st.session_state.get("plano_gratis") else "Assinar agora", key="sb_assinar", icon=":material/workspace_premium:", use_container_width=True):
+                    st.session_state.pop("_ob_resumo", None)
                     st.session_state.current_page = "Plano"
                     st.rerun()
     except Exception:
@@ -947,10 +960,11 @@ if ('usuario_id' in st.session_state and st.session_state.usuario_id) or \
         if _grupo:
             st.sidebar.markdown(f'<div class="sb-grupo">{_grupo}</div>', unsafe_allow_html=True)
         for label, page, icone in _itens:
-            _ativo = st.session_state.current_page == page
+            _ativo = st.session_state.current_page == page and not st.session_state.get("_ob_resumo")
             if st.sidebar.button(label, key=f"main_menu_{page.lower()}", icon=icone,
                                  type="primary" if _ativo else "secondary", use_container_width=True):
                 st.session_state.current_page = page
+                st.session_state.pop("_ob_resumo", None)  # sai da tela "Agora é só enviar a sua proposta" (a proposta está em Propostas)
                 st.session_state.pop('_confirmar_logout', None)  # navegar cancela confirmação pendente
                 st.rerun()
 
@@ -962,6 +976,7 @@ if ('usuario_id' in st.session_state and st.session_state.usuario_id) or \
                                        ("acao_novo_lancamento", "Financeiro", "fin_nova_transacao_open")):
             if st.button(_chave, key=_chave):
                 st.session_state.current_page = _pagina
+                st.session_state.pop("_ob_resumo", None)
                 st.session_state[_flag] = True
                 st.rerun()
 
@@ -1036,7 +1051,8 @@ apply_page_header()
 apply_page_footer()
 
 from utils import somente_leitura
-if st.session_state.get("authenticated") and st.session_state.get("current_page") != "Plano":
+if st.session_state.get("authenticated") and st.session_state.get("current_page") != "Plano" \
+        and not st.session_state.get("_ob_resumo") and not st.session_state.get("_ob_token"):
     st.markdown(somente_leitura.CSS, unsafe_allow_html=True)
     somente_leitura.faixa()
 
@@ -1046,10 +1062,13 @@ if st.session_state.get("authenticated") and "db" in st.session_state:
     try:
         from utils import onboarding_novo as _obn
         if _obn.token_pendente():
-            _obn.concluir(st.session_state.db)
-        _ob_pronto = _obn.mostrar_pronto()
+            if _obn.concluir(st.session_state.db):
+                st.session_state["_ob_recarregar"] = True
+        _ob_pronto = not st.session_state.get("_ob_recarregar") and _obn.mostrar_pronto()
     except Exception as _e_obn:
         print(f"[onboarding] {_e_obn}", flush=True)
+    if st.session_state.pop("_ob_recarregar", False):
+        st.rerun()   # o menu foi desenhado antes de a conta ser gravada: refaz com o plano e o nome certos
 
 try:
     if _ob_pronto:

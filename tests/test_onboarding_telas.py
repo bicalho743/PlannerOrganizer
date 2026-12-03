@@ -3,6 +3,7 @@ import os
 import uuid
 
 import pytest
+from sqlalchemy import text
 from streamlit.testing.v1 import AppTest
 
 from utils import onboarding_novo as ob
@@ -116,6 +117,13 @@ def test_cliente_de_exemplo_pula_o_telefone_dela():
     assert "assisthora" not in ob.ordem_de(o) and "assisthora" in ob.ordem_de({**o, "assist": 2})
 
 
+def test_nome_do_pdf_com_acento(tmp_path, monkeypatch):
+    from utils import ui
+    monkeypatch.setattr(ui, "_PASTA_PDF", str(tmp_path))
+    url, nome = ui.publicar_pdf(b"%PDF", "Proposta_João_1.pdf")
+    assert nome == "Proposta_João_1.pdf" and url.endswith("/Proposta_Joao_1.pdf")
+
+
 def test_telefone():
     assert ob._fone("11987654321") == "(11) 98765-4321" and ob._fone("(11) 3333-4444") == "(11) 3333-4444"
     assert ob._fone("+55 11 98765-4321") == "(11) 98765-4321" and ob._fone("98765") is None
@@ -158,9 +166,21 @@ def test_conta_criada_com_e_sem_cartao(monkeypatch, cartao):
         assert "Agora é só enviar" in texto
         assert plano_gratis.conta_cartao(engine, uid) is (cartao == "1")
         if cartao:
-            assert "sem cartão" not in texto
+            assert "sem cartão" not in texto and "Você está no Plano Grátis" not in texto
+            resumo = at.session_state["_ob_resumo"]
+            # os menus abrem e só mostram: sem aviso nenhum até tentar gravar
+            for menu, pagina in (("clientes", "Clientes"), ("agenda", "Agenda"), ("financeiro", "Financeiro")):
+                at.button(key=f"main_menu_{menu}").click().run()
+                texto = " ".join(m.value for m in at.markdown)
+                assert at.session_state["current_page"] == pagina and "Agora é só enviar" not in texto
+                assert not at.toast and "_bloqueio_tentado" not in at.session_state and "Você está no Plano Grátis" in texto
+            with engine.connect() as c:                      # o funil registra a conta mesmo no Plano Grátis
+                assert c.execute(text("SELECT count(*) FROM eventos_funil WHERE usuario_id = :u AND nome = 'conta_criada'"), {"u": uid}).scalar() == 1
+            at.session_state["_ob_resumo"] = resumo
+            at.run()
             _toca(at, "Continuar")
             assert at.session_state["current_page"] == "Plano"
+            assert not at.toast and "_bloqueio_tentado" not in at.session_state   # "Começar 7 dias grátis" abre sem aviso
             texto = " ".join(m.value for m in at.markdown)
             assert "7 dias grátis para usar tudo" in texto and "R$ 0,00" in texto
         else:

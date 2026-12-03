@@ -43,17 +43,21 @@ def ativo():
 
 
 def tentou():
-    """Marca a tentativa: a janela de assinatura aparece no fim desta execução, e um aviso rápido
-    aparece na hora (também dentro de fragmentos, onde o fim da execução do app não roda)."""
+    """Marca a tentativa: a janela de assinatura aparece no fim desta execução. Dentro de janelas e fragmentos o fim da
+    execução do app não roda: aí vai o aviso rápido (só um dos dois, nunca repetido)."""
     try:
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
         st.session_state["_bloqueio_tentado"] = True
-        st.toast(mensagem(), icon=":material/workspace_premium:")
+        if getattr(get_script_run_ctx(), "fragment_ids_this_run", None):
+            st.toast(mensagem(), icon=":material/workspace_premium:")
     except Exception:
         pass
 
 
 _ESCRITA = ("insert", "update", "delete")
-_LIBERADAS = ("perfis",)
+# perfis: último acesso, tutorial e ativação do plano. As outras são registros do próprio sistema (funil, acesso do dia,
+# indicação, convite): barrá-las mostrava o aviso em qualquer clique e o funil perdia essas contas.
+_LIBERADAS = ("perfis", "eventos_funil", "acessos_diarios", "indicacoes", "convites", "convites_resgatados")
 
 
 def _checar(statement):
@@ -185,6 +189,12 @@ def faixa():
 CSS = """
 <style>
 .st-key-aviso_consulta { background: #FFF8E6; border: 1px solid #E3CF97; border-radius: 12px; padding: 8px 14px; margin-bottom: 10px; }
+@media (min-width: 641px) {
+.st-key-aviso_consulta [data-testid="stHorizontalBlock"] { flex-wrap: wrap; row-gap: 8px; }
+.st-key-aviso_consulta [data-testid="stColumn"]:first-child { flex: 4 1 280px !important; min-width: 0 !important; }
+.st-key-aviso_consulta [data-testid="stColumn"]:last-child { flex: 1 1 230px !important; min-width: 230px !important; }
+}
+.st-key-cta_assinar_consulta button p { white-space: nowrap !important; }
 .ro-faixa { color: #5C4712; font-size: .92rem; line-height: 1.45; }
 </style>
 """

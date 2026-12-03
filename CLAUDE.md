@@ -121,6 +121,12 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
 - **Cartão depois da proposta LIGADO no site em 03/12** (`CARTAO_APOS_PROPOSTA=1` no Render, junto com os textos da landing). O log do site mostra
   `[checkout teste] pronto` na 1ª visita às boas-vindas de cada processo; se mostrar INDISPONÍVEL, conta nova cai nos 7 dias sem cartão.
   Para desligar: tirar a variável E voltar os textos da landing. **Falta um cadastro de verdade com cartão** (a dona faz). Apps: ainda 7 dias sem cartão.
+- **Plano Grátis (acertos de 03/12, do 1º cadastro de verdade da dona):** os menus abrem e mostram tudo; o convite para assinar só aparece quando tenta
+  gravar (janela) ou dentro de uma janela (aviso rápido), nunca os dois. `_LIBERADAS` em `utils/somente_leitura.py` inclui os registros do sistema (funil,
+  acesso, indicação, convite): tabela nova que o site grava sozinho precisa entrar ali, senão o aviso volta em qualquer clique.
+- Tela "Agora é só enviar" em duas colunas no computador; clicar num menu sai dela. CSS das boas-vindas preso ao `stMain` (pintava o menu de preto).
+- Conexão caída: `app.py` mostra "Sem conexão. Reconectando…" e uma linha dourada enquanto processa (a barra do Streamlit fica escondida).
+- Nome do PDF com acento (`ui.publicar_pdf`): a pessoa vê "Proposta_João_1.pdf"; no endereço vai sem acento.
 - **Boas-vindas do site com uma informação por tela** (03/12), na ordem do app: `ordem_de` e telas `_t_*` em `utils/onboarding_novo.py`. O estilo
   vai num `<style>` só (vários seguidos vazam como texto). Cabe sem rolar em 360x640, menos a criação de conta, que passa 7 px do fim.
   Testes: `tests/test_onboarding_telas.py` (239 no total). Banco de teste vazio dá "relation perfis does not exist": rodar o `create_all`.

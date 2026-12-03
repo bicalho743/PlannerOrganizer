@@ -58,12 +58,12 @@ CSS = """<style>
 .ob-pdf .b { padding:10px 14px; color:#5F6B7A; }
 .ob-pdf .tot { display:flex; justify-content:space-between; border-radius:8px; padding:8px 10px; margin-top:8px;
                font-weight:700; }
-.stButton > button[kind="primary"], .stButton > button[data-testid="stBaseButton-primary"],
-.stButton > button[kind="primary"] *, .stButton > button[data-testid="stBaseButton-primary"] * {
+:where([data-testid="stMain"]) .stButton > button[kind="primary"], :where([data-testid="stMain"]) .stButton > button[data-testid="stBaseButton-primary"],
+:where([data-testid="stMain"]) .stButton > button[kind="primary"] *, :where([data-testid="stMain"]) .stButton > button[data-testid="stBaseButton-primary"] * {
   background:#0D1B2A !important; color:#FFFFFF !important; border:none !important; font-weight:600 !important; }
-.st-key-ob_comecar .stButton > button, .st-key-ob_comecar .stButton > button * { background:#C9A84C !important;
+:where([data-testid="stMain"]) .st-key-ob_comecar .stButton > button, :where([data-testid="stMain"]) .st-key-ob_comecar .stButton > button * { background:#C9A84C !important;
   color:#0D1B2A !important; }
-.stButton > button[kind="primary"] { min-height:46px !important; border-radius:12px !important; }
+:where([data-testid="stMain"]) .stButton > button[kind="primary"] { min-height:46px !important; border-radius:12px !important; }
 .ob-pequeno { text-align:center; font-size:.78rem; color:#6B7C94; margin-top:4px; }
 </style>"""
 
@@ -205,7 +205,7 @@ def _tela_inicio(o):
     """Boas-vindas (como a do app): celular mostrando o Planner, bordão, Continuar e "Já tem conta? Entrar"."""
     if plano_gratis.ligado_no_site():
         checkout_teste.conferir_uma_vez()
-    st.markdown(CARTAO + CSS, unsafe_allow_html=True)
+    st.markdown(_um_estilo(CARTAO, CSS), unsafe_allow_html=True)
     st.markdown(CELULAR, unsafe_allow_html=True)
     st.markdown(f'<div class="bv-bem">Bem-vinda ao Planner Organiza</div><div class="bv-bordao">{BORDAO_SITE}</div>'
                 '<div class="bv-prova">Preço, proposta e clientes num lugar só · <b>'
@@ -308,8 +308,12 @@ ESTILO_TELAS = """<style>
 @media (max-width:640px) { .ob-t { font-size:1.9rem; } }
 </style>"""
 
-# um bloco só: com vários <style> seguidos o Markdown mostra parte do estilo como texto
-ESTILO = "<style>" + "".join(x.replace("<style>", "").replace("</style>", "") for x in (CARTAO, CSS, ESTILO_TELAS)) + "</style>"
+def _um_estilo(*blocos):
+    """Um bloco só: com vários <style> seguidos o Markdown mostra parte do estilo como texto."""
+    return "<style>" + "".join(x.replace("<style>", "").replace("</style>", "") for x in blocos) + "</style>"
+
+
+ESTILO = _um_estilo(CARTAO, CSS, ESTILO_TELAS)
 
 
 def ordem_de(o):
@@ -573,7 +577,8 @@ def _t_assisthora(o):
 
 def _horas_txt(o, r):
     h = lambda x: f"{round(x, 1):g}".replace(".", ",") + " h"
-    return f"{h(r['horas_trabalho'])} de trabalho ≈ {max(1, math.ceil(r['dias_no_local'] - 1e-9))} dia(s) de {h(float(o['horas']))}"
+    dias = max(1, math.ceil(r['dias_no_local'] - 1e-9))
+    return f"{h(r['horas_trabalho'])} de trabalho ≈ {dias} {'dia' if dias == 1 else 'dias'} de {h(float(o['horas']))}"
 
 
 def _linhas_preco(o, r):
@@ -585,7 +590,7 @@ def _linhas_preco(o, r):
         equipe = [(f"{quem}: {horas} h × {_brl(o.get('assist_hora'))}", _brl(r["equipe_preco"]))]
     if o["modo"] == "meu":
         if o["cobra"] == "diaria":
-            linhas.append((f'Você: {r["dias_cobrados"]} dia(s) × {_brl(o["preco"])}', _brl(r["dias_cobrados"] * o["preco"])))
+            linhas.append((f'Você: {r["dias_cobrados"]} {"dia" if r["dias_cobrados"] == 1 else "dias"} × {_brl(o["preco"])}', _brl(r["dias_cobrados"] * o["preco"])))
         else:
             linhas.append((f'Você: {r["horas_trabalho"]:g} h × '.replace(".", ",") + _brl(o["preco"]), _brl(r["horas_trabalho"] * o["preco"])))
         return linhas + equipe
@@ -860,6 +865,16 @@ PARABENS_CSS = """<style>
 .st-key-pb_zap a, .st-key-pb_zap a * { background:#25D366 !important; color:#fff !important; border:none !important;
   font-weight:700 !important; }
 .st-key-pb_zap a { min-height:48px !important; border-radius:12px !important; }
+/* no computador: a proposta de um lado, o envio e os próximos passos do outro */
+@media (min-width:900px) {
+  [data-testid="stMain"] [data-testid="stMainBlockContainer"], .main .block-container { max-width:1000px !important; }
+  .pb-t { font-size:2.6rem; } .pb-sub { margin-bottom:18px; }
+  .st-key-pb_cols > [data-testid="stHorizontalBlock"], .st-key-pb_cols > div > [data-testid="stHorizontalBlock"] { flex-wrap:nowrap !important;
+    gap:44px !important; align-items:flex-start; }
+  .st-key-pb_cols [data-testid="stColumn"] { flex:1 1 0 !important; min-width:0 !important; width:auto !important; }
+  .st-key-pb_cols .pb-sec:first-child { margin-top:0; }
+}
+.st-key-pb_cols [data-testid="stImage"] img { border:1px solid #E6E1D6; border-radius:12px; box-shadow:0 10px 28px rgba(13,27,42,.10); }
 </style>"""
 
 
@@ -905,20 +920,29 @@ def mostrar_pronto():
     r = st.session_state.get("_ob_resumo")
     if not r:
         return False
-    from datetime import timedelta
-    from utils.visual import hoje
-    st.markdown(CARTAO + CSS + PARABENS_CSS, unsafe_allow_html=True)
+    st.markdown(_um_estilo(CARTAO, CSS, PARABENS_CSS), unsafe_allow_html=True)
     nome = (r.get("nome") or "").split(" ")[0] or "organizer"
     st.markdown(f'<div class="pb-ey">Tudo salvo, {esc(nome)}!</div>'
                 '<div class="pb-t">Agora é só enviar <em>a sua proposta</em></div>'
                 '<p class="pb-sub">Sua conta foi criada e a proposta já está guardada.</p>',
                 unsafe_allow_html=True)
-    png = _imagem_proposta(r)
-    if png:
-        st.image(png, use_container_width=True)
-    else:
-        st.markdown(_miniatura(r), unsafe_allow_html=True)
+    with st.container(key="pb_cols"):
+        folha, acoes = st.columns(2)
+    with folha:
+        png = _imagem_proposta(r)
+        if png:
+            st.image(png, use_container_width=True)
+        else:
+            st.markdown(_miniatura(r), unsafe_allow_html=True)
+    with acoes:
+        _acoes_pronto(r)
+    return True
 
+
+def _acoes_pronto(r):
+    """Enviar a proposta, o que ficou salvo, o que vem agora e o botão para seguir."""
+    from datetime import timedelta
+    from utils.visual import hoje
     exemplo = (r.get("cliente") or "") == CLIENTE_EXEMPLO
     tel = "".join(ch for ch in (r.get("tel_cliente") or "") if ch.isdigit())
     if r.get("proposta_id"):
@@ -938,7 +962,7 @@ def mostrar_pronto():
             from utils.nova_proposta import mensagem_whatsapp
             msg = urllib.parse.quote(mensagem_whatsapp(r.get("cliente"), r.get("tipo") or "organização", r.get("valor")))
             primeiro = str(r.get("cliente") or "").split(" ")[0]
-            st.markdown(f'<div class="pb-sec">Envie para a {esc(primeiro)}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="pb-sec">Envie para {esc(primeiro)}</div>', unsafe_allow_html=True)
             with st.container(key="pb_zap"):
                 st.link_button("1. Mandar mensagem no WhatsApp", f"https://wa.me/{tel}?text={msg}", type="primary",
                                use_container_width=True)
@@ -976,4 +1000,3 @@ def mostrar_pronto():
         st.session_state.pop("_ob_resumo", None)
         st.session_state.current_page = "Plano" if r.get("plano_gratis") else "Dashboard"
         st.rerun()
-    return True
