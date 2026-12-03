@@ -127,6 +127,7 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
 - Tela "Agora é só enviar" em duas colunas no computador; clicar num menu sai dela. CSS das boas-vindas preso ao `stMain` (pintava o menu de preto).
 - Conexão caída: `app.py` mostra "Sem conexão. Reconectando…" e uma linha dourada enquanto processa (a barra do Streamlit fica escondida).
 - Plano e cobrança (`pages/plano.py`): planos em cards. No Plano Grátis o `st.radio` `pl_teste_plano` vira 3 cards por CSS, com o resumo da cobrança (`pl_resumo`) e o quadro `INCLUI` (benefícios, o mesmo nas duas situações).
+- "Gerenciar assinatura" e "Começar 7 dias grátis" vão ao Stripe com um clique, na mesma aba (`_ir_para` em `pages/plano.py`).
 - **E-mail de boas-vindas de quem cria a conta pelo app não sai**: 13 de 13 deram HTTP 401 na Brevo (pelo site, 16 de 16 saíram). A `BREVO_API_KEY` do serviço
   `plannerorganiza-api` no Render está errada; copiar a do serviço do site. Conferir em `eventos_funil` (`boas_vindas_ok` / `boas_vindas_erro`).
 - **Tabelas sem uso** (03/12, todas vazias): `users` e `subscriptions` (nenhum código usa) e `usuarios` (legada, ainda citada em `utils/models.py`). As contas ficam em `perfis`.

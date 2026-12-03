@@ -131,6 +131,13 @@ def _inclui_html():
     return f'<div class="pl-inclui"><div class="tit">Incluído em todos os planos</div><div class="grade">{itens}</div></div>'
 
 
+def _ir_para(url):
+    """Leva a pessoa ao Stripe na mesma aba; o link fica só para o navegador que não deixar."""
+    st.markdown(f'<meta http-equiv="refresh" content="0; url={url}">'
+                f'<p style="font-size:.88rem;color:#5B6B80">Abrindo… Se não abrir, <a href="{url}" target="_self">clique aqui</a>.</p>',
+                unsafe_allow_html=True)
+
+
 def _tela_teste(uid, email, engine):
     """Cartão depois da proposta: escolhe o plano, vê quando e quanto será cobrado e vai para o Stripe."""
     from datetime import timedelta
@@ -168,9 +175,7 @@ def _tela_teste(uid, email, engine):
             try:
                 with st.spinner("Abrindo o pagamento seguro…"):
                     url = checkout_teste.criar(link, uid, email, dias, STRIPE_PORTAL_RETURN_URL)
-                # vai sozinho para o Stripe; o botão fica para o navegador que não deixar
-                st.markdown(f'<meta http-equiv="refresh" content="0; url={url}">', unsafe_allow_html=True)
-                st.link_button("Ir para o pagamento seguro", url, icon=":material/open_in_new:")
+                _ir_para(url)
             except Exception as e:
                 print(f"[checkout teste] {uid}: {e}", flush=True)
                 st.error("Não consegui abrir o pagamento agora. Tente de novo em alguns minutos; nada foi cobrado.")
@@ -218,13 +223,13 @@ def show():
             return
         st.markdown('<div class="pl-status pro"><span class="rot">Situação</span>'
                     '<div class="val">Plano Pro ativo</div>'
-                    '<span class="sub">Todos os recursos liberados. Cartão, faturas e cancelamento ficam no portal do Stripe.</span></div>',
+                    '<span class="sub">Todos os recursos liberados. Troque o cartão, veja as faturas ou cancele quando quiser.</span></div>',
                     unsafe_allow_html=True)
-        if st.button("Abrir portal de cobrança", type="primary", icon=":material/credit_card:", key="pl_portal"):
-            with st.spinner("Abrindo o portal…"):
+        if st.button("Gerenciar assinatura", type="primary", icon=":material/credit_card:", key="pl_portal"):
+            with st.spinner("Abrindo a página segura do Stripe…"):
                 url, erro = _criar_portal_session(perfil.get("email") or email)
             if url:
-                st.link_button("Ir para o portal do Stripe", url, icon=":material/open_in_new:")
+                _ir_para(url)
             elif erro == "sem_assinatura":
                 st.info("Não encontramos assinatura no Stripe com o seu e-mail. Se acabou de assinar, aguarde alguns minutos.")
             else:

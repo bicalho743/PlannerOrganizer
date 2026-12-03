@@ -175,3 +175,24 @@ def test_tela_dos_7_dias_mostra_data_e_valor(app, monkeypatch):
     at.button(key="pl_teste").click().run()
     assert not at.exception and chamado["a"][1] == uid and chamado["a"][3] == 7
     assert "https://checkout.stripe.com/c/teste" in " ".join(m.value for m in at.markdown)
+
+
+def test_gerenciar_assinatura_abre_o_stripe_com_um_clique(app, monkeypatch):
+    from sqlalchemy import text
+    from streamlit.testing.v1 import AppTest
+    from pages import plano
+    from utils.database import Database, engine
+    c, uid = app
+    c.post("/onboarding/concluir", json=RASCUNHO)
+    with engine.begin() as con:
+        con.execute(text("UPDATE perfis SET plano = 'pro', assinatura_origem = 'stripe' WHERE usuario_id = :u"), {"u": uid})
+    monkeypatch.setattr(plano, "_criar_portal_session", lambda e: ("https://billing.stripe.com/p/teste", None))
+    at = AppTest.from_function(_tela_plano, default_timeout=30)
+    at.session_state["usuario_id"] = uid
+    at.session_state["authenticated"] = True
+    at.session_state["usuario"] = {"email": f"{uid}@teste.com"}
+    at.session_state["db"] = Database(uid)
+    at.run()
+    at.button(key="pl_portal").click().run()
+    assert not at.exception
+    assert 'http-equiv="refresh" content="0; url=https://billing.stripe.com/p/teste"' in " ".join(m.value for m in at.markdown)
