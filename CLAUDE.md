@@ -117,16 +117,20 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   a assistente recebe só N dias × horas_dia; as horas que sobram ficam com a organizer. O valor da hora continua só
   em Sua hora > Taxas (o campo mostra o valor como aviso). Testes: `tests/test_dias_assistente.py`.
 
-## Onde paramos (02/12/2026) — LER PRIMEIRO
+## Onde paramos (03/12/2026) — LER PRIMEIRO
+- **Cartão depois da proposta LIGADO no site em 03/12** (`CARTAO_APOS_PROPOSTA=1` no Render, junto com os textos da landing). O log do site mostra
+  `[checkout teste] pronto` na 1ª visita às boas-vindas de cada processo; se mostrar INDISPONÍVEL, conta nova cai nos 7 dias sem cartão.
+  Para desligar: tirar a variável E voltar os textos da landing. **Falta um cadastro de verdade com cartão** (a dona faz). Apps: ainda 7 dias sem cartão.
+- **Boas-vindas do site com uma informação por tela** (03/12), na ordem do app: `ordem_de` e telas `_t_*` em `utils/onboarding_novo.py`. O estilo
+  vai num `<style>` só (vários seguidos vazam como texto). Cabe sem rolar em 360x640, menos a criação de conta, que passa 7 px do fim.
+  Testes: `tests/test_onboarding_telas.py` (239 no total). Banco de teste vazio dá "relation perfis does not exist": rodar o `create_all`.
 - Assistente cobrada **à parte** em tudo (decisão da dona): o preço da personal fica inteiro e somam as horas das assistentes × o valor
   da hora delas (R$ 30 de partida, ajustável), sem margem. Vale em Precificação, Nova proposta (`orcamento_completo`), onboarding do
   site e do app 1.0.25. Só o onboarding do app até a 1.0.24 (que não manda `assist_hora`) usa a conta antiga (`preco_projeto`).
 - **Cartão depois da proposta** (`utils/plano_gratis.py`, `utils/checkout_teste.py`, tela em `pages/plano.py`): conta nova marcada com
   `cartao` em `perfis.onboarding` não ganha os 7 dias automáticos: fica no Plano Grátis (Precificação + 1ª proposta com PDF) até pôr o
   cartão, e aí tem 7 dias de Pro com cobrança no fim. Contas sem a marca não mudam; convite segue valendo sem cartão.
-  - **Site: DESLIGADO.** Para ligar, na mesma hora: `CARTAO_APOS_PROPOSTA=1` no serviço do site no Render E levar para a `main` da
-    landing a branch `claude/cartao-apos-proposta` (tira o "sem cartão"). Se o Stripe não responder, a conta nova cai nos 7 dias sem
-    cartão. Testado com Stripe simulado e no modo de teste; falta um cadastro de verdade com a chave ligada.
+  - Site: ligado em 03/12 (ver acima).
   - App: liga sozinho quando a loja oferece o teste (ver o CLAUDE.md do planner-app).
 - Testes no PC sem Docker: pacote npm `embedded-postgres` na porta 5499 com SSL (233 testes passando em 02/12; em banco novo, a 1ª rodada falha em
   `test_admin_funil` por falta de coluna: rodar de novo).
@@ -140,7 +144,7 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   (gatilho `vendas_numerar`; o engine é AUTOCOMMIT, trava em Python não segura). As 11 antigas foram numeradas pela data (conferido em produção em 02/12). PDF de venda avulsa sai como "Venda Nº 001"; ligada a proposta, "Produtos" com o número da proposta. Lançamentos antigos do
   Financeiro com "Venda #id" na descrição não foram reescritos.
 - Editar o valor ou o sinal de proposta finalizada não mexe nos lançamentos do Financeiro (a dona sabe; sem decisão de mudar).
-- O resto do estado de 30/11 está na branch `claude/dreamy-bohr-1tib91` (botão "Entre para baixar o Planner", não publicado) e no
+- O resto do estado de 30/11 está na branch `claude/dreamy-bohr-1tib91` (o botão "Entre para baixar o Planner" já está no ar) e no
   CLAUDE.md do planner-app.
 
 ## Onde paramos antes (26/11/2026)
