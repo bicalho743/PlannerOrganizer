@@ -127,6 +127,10 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
 - Tela "Agora é só enviar" em duas colunas no computador; clicar num menu sai dela. CSS das boas-vindas preso ao `stMain` (pintava o menu de preto).
 - Conexão caída: `app.py` mostra "Sem conexão. Reconectando…" e uma linha dourada enquanto processa (a barra do Streamlit fica escondida).
 - Plano e cobrança (`pages/plano.py`): planos em cards. No Plano Grátis o `st.radio` `pl_teste_plano` vira 3 cards por CSS, com o resumo da cobrança (`pl_resumo`) e o quadro `INCLUI` (benefícios, o mesmo nas duas situações).
+- **E-mail de boas-vindas de quem cria a conta pelo app não sai**: 13 de 13 deram HTTP 401 na Brevo (pelo site, 16 de 16 saíram). A `BREVO_API_KEY` do serviço
+  `plannerorganiza-api` no Render está errada; copiar a do serviço do site. Conferir em `eventos_funil` (`boas_vindas_ok` / `boas_vindas_erro`).
+- **Tabelas sem uso** (03/12, todas vazias): `users` e `subscriptions` (nenhum código usa) e `usuarios` (legada, ainda citada em `utils/models.py`). As contas ficam em `perfis`.
+- Cartão com 7 dias grátis: checkouts de R$ 0,00 abertos, nenhum concluído ainda. O pagamento de R$ 59,90 de 03/12 foi uma assinatura comum de conta antiga (o webhook liberou o Pro).
 - Nome do PDF com acento (`ui.publicar_pdf`): a pessoa vê "Proposta_João_1.pdf"; no endereço vai sem acento.
 - **Boas-vindas do site com uma informação por tela** (03/12), na ordem do app: `ordem_de` e telas `_t_*` em `utils/onboarding_novo.py`. O estilo
   vai num `<style>` só (vários seguidos vazam como texto). Cabe sem rolar em 360x640, menos a criação de conta, que passa 7 px do fim.
