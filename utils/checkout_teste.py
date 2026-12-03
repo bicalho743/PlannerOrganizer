@@ -5,9 +5,11 @@ Os links de pagamento (pages/perfil.py) cobram na hora; aqui o servidor cria uma
 teste grátis. O webhook é o mesmo: checkout.session.completed libera o Pro, e a cobrança vem sozinha no fim do teste.
 """
 import os
+import threading
 import time
 
 _precos = {}        # link de pagamento -> id do preço no Stripe
+_conferido = []     # conferência única por processo (conferir_uma_vez)
 _falhou_em = [0.0]  # não insiste no Stripe a cada tela quando ele está fora
 
 
@@ -47,6 +49,16 @@ def disponivel() -> bool:
         print(f"[checkout teste] {e}", flush=True)
     _falhou_em[0] = time.time()
     return False
+
+
+def conferir_uma_vez():
+    """Na primeira visita às boas-vindas, busca os preços em segundo plano: a conta nova não espera o Stripe e o log do
+    Render diz se a cobrança está pronta."""
+    if _conferido:
+        return
+    _conferido.append(True)
+    threading.Thread(target=lambda: print("[checkout teste] pronto" if disponivel() else "[checkout teste] INDISPONÍVEL: "
+                     "contas novas ficam com 7 dias sem cartão", flush=True), daemon=True).start()
 
 
 def criar(link, uid, email, dias, volta):

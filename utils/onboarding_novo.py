@@ -1,8 +1,8 @@
 """
 Onboarding do site antes da conta: "Seu primeiro orçamento em 3 minutos".
 
-A visitante monta tudo sem cadastro (nome e negócio, sua hora, primeiro orçamento, cliente, marca e
-WhatsApp) e só cria a conta no fim, para baixar o PDF e guardar. Nada vai para o banco antes disso,
+Uma informação por tela, sem rolar para preencher, na mesma ordem do app (ordem_de). A visitante monta tudo sem cadastro
+(nome, negócio, preço, serviço, cliente, cor e WhatsApp), vê a proposta pronta e só então cria a conta. Nada vai para o banco antes disso,
 a não ser o rascunho (tabela onboarding_rascunhos), salvo ao chegar na tela da conta: o login com o
 Google sai do site e volta numa sessão nova, então o rascunho segue pelo código ?onb= (e pelo
 "state" do Google). Depois do login, concluir() grava os números da Precificação, o perfil (nome,
@@ -24,10 +24,10 @@ from utils import precificacao as pr
 
 from utils.onboarding_conta import (AMB_ORGANIZACAO, CLIENTE_EXEMPLO, COMODOS_MUDANCA, CORES, TIPOS,  # noqa: F401
                                     descricao, horas_do_orcamento, orcamento, parametros)  # noqa: F401
-from utils import onboarding_conta as conta, plano_gratis
+from utils import onboarding_conta as conta, checkout_teste, plano_gratis
 
 CHAVE = "_ob"
-PASSOS = ["inicio", "voce", "hora", "orcamento", "cliente", "marca", "conta"]   # 1-6 numerados; "inicio" sem número
+RENDAS = [3000, 4000, 5000, 6000, 8000, 10000]   # valores prontos da renda do mês (as do app)
 
 CARTAO = """<style>.main .block-container, [data-testid="stMainBlockContainer"] { max-width: 520px !important; }</style>"""
 CSS = """<style>
@@ -162,19 +162,6 @@ def token_pendente():
 
 # ---------------------------------------------------------------- telas antes da conta
 
-def _topo(n=None):
-    st.markdown(CARTAO + CSS, unsafe_allow_html=True)
-    num = f'<span class="ob-n">{n} de 6</span>' if n else ""
-    barra = f'<div class="ob-barra"><i style="width:{n / 6 * 100:.0f}%"></i></div>' if n else ""
-    st.markdown(f'<div class="ob-topo"><span class="ob-logo">Planner <b>Organiza</b></span>{num}</div>{barra}',
-                unsafe_allow_html=True)
-
-
-def _voltar(anterior, chave):
-    if st.button("← Voltar", key=chave, type="tertiary"):
-        _ir(anterior)
-
-
 BORDAO_SITE = 'A casa delas em <em>ordem</em>. O seu negócio <em>também</em>.'
 
 # Celular animado da tela de boas-vindas: ela "toca" nos ambientes, o preço sobe e a proposta sai pronta (8 s, em loop).
@@ -204,6 +191,7 @@ CELULAR = """<style>
 .st-key-bv_entrar button p strong, .st-key-bv_entrar button p b { color:#80631A !important; }
 .st-key-bv_continuar button, .st-key-bv_continuar button[kind] { border-radius:999px !important; min-height:54px !important; }
 @media (max-width: 640px) { .bv-bordao { font-size:1.95rem; } }
+@media (max-width:640px) and (max-height:720px) { .bv-tela { aspect-ratio:auto; height:33vh; } .bv-bem { margin-top:14px; } }
 </style>
 <div class="bv-cel" role="img" aria-label="Telas reais do app Planner Organiza: preço de um projeto, propostas e o Início">
 <div class="bv-notch"></div><div class="bv-tela">
@@ -215,6 +203,8 @@ CELULAR = """<style>
 
 def _tela_inicio(o):
     """Boas-vindas (como a do app): celular mostrando o Planner, bordão, Continuar e "Já tem conta? Entrar"."""
+    if plano_gratis.ligado_no_site():
+        checkout_teste.conferir_uma_vez()
     st.markdown(CARTAO + CSS, unsafe_allow_html=True)
     st.markdown(CELULAR, unsafe_allow_html=True)
     st.markdown(f'<div class="bv-bem">Bem-vinda ao Planner Organiza</div><div class="bv-bordao">{BORDAO_SITE}</div>'
@@ -224,93 +214,361 @@ def _tela_inicio(o):
     with st.container(key="bv_continuar"):
         if st.button("Continuar", key="ob_comecar", type="primary", use_container_width=True):
             _evento("onboarding_inicio")
-            _ir("voce")
+            _ir("nome")
     with st.container(key="bv_entrar"):
         if st.button("Já tem conta? **Entrar**", key="ob_ja_tenho", type="tertiary"):
             st.session_state.login_page = "login"
             st.rerun()
 
 
-def _tela_voce(o):
-    _topo(1)
-    st.markdown('<div class="ob-ey">Prazer!</div><div class="ob-t">Como quer ser <em>chamada?</em></div>',
-                unsafe_allow_html=True)
-    o["nome"] = st.text_input("Seu nome", value=o["nome"], placeholder="Ana", key="ob_nome")
-    o["empresa"] = st.text_input("Nome do seu negócio", value=o["empresa"], placeholder="Ana Ribeiro Organização",
-                                 key="ob_empresa")
-    st.markdown('<div class="ob-dica">💡 O nome do negócio já sai no topo da sua proposta.</div>',
-                unsafe_allow_html=True)
-    if st.button("Continuar", key="ob_voce_ok", type="primary", use_container_width=True):
-        if not (o["nome"] or "").strip():
-            st.error("Conta pra gente como quer ser chamada.")
-        else:
-            _ir("hora")
-    _voltar("inicio", "ob_voce_v")
+# ---------------------------------------------------------------- telas, uma informação por vez
+
+ESTILO_TELAS = """<style>
+.ob-balao { background:#fff; border:1px solid #ECE6D6; border-radius:16px 16px 16px 4px; padding:12px 14px; font-size:.95rem;
+            color:#0D1B2A; margin:10px 0 22px; }
+.ob-t { font-size:2.1rem; margin-bottom:14px; text-wrap:balance; }
+.ob-sub { text-align:center; color:#5F6B7A; font-size:.95rem; margin:0 0 20px; }
+.ob-p { margin-bottom:20px; }
+.ob-res { margin-bottom:18px; }
+.ob-res .v, [class*="st-key-ob_sel"] input { font-variant-numeric:lining-nums; }
+.ob-lin { height:6px; background:#ECE6D6; border-radius:3px; }
+.ob-lin i { display:block; height:100%; background:#C9A84C; border-radius:3px; }
+.st-key-ob_topo { align-items:center; margin-bottom:10px; }
+.st-key-ob_topo > div:last-child { flex:1 1 auto !important; }
+.st-key-ob_topo .stButton > button { width:44px; min-height:44px !important; border-radius:50% !important; border:1px solid #E6E1D6 !important;
+            background:#fff !important; padding:0 !important; }
+/* um valor por tela: número grande com − e + */
+[class*="st-key-ob_sel"] [data-testid="stNumberInputContainer"] { min-height:68px; border-radius:16px; background:#fff; align-items:center;
+            border:1.5px solid #E6E1D6; }
+[class*="st-key-ob_sel"] input { text-align:center; font-family:'Cormorant Garamond',Georgia,serif !important; font-size:2.2rem !important;
+            font-weight:600; color:#0D1B2A !important; background:#fff !important; padding:4px !important; }
+[class*="st-key-ob_sel"] [data-testid="stNumberInputContainer"] button { width:56px; height:66px; background:#F6F0DF; color:#0D1B2A; flex:0 0 56px; }
+[class*="st-key-ob_sel"] [data-testid="stNumberInputContainer"] > div:has(> button) { display:contents; }
+[class*="st-key-ob_sel"] [data-testid="stNumberInputStepDown"] { order:-2; border-radius:14px 0 0 14px !important; }
+[class*="st-key-ob_sel"] [data-testid="stNumberInputContainer"]::before { order:-1; }
+[class*="st-key-ob_sel"] [data-testid="InputInstructions"], [class*="st-key-ob_txt"] [data-testid="InputInstructions"] { display:none; }
+[class*="st-key-ob_txt"] [data-testid="stForm"] { border:none !important; padding:0 !important; }
+[class*="st-key-ob_txt"] input { font-size:1.2rem !important; padding:14px 16px !important; }
+[class*="st-key-ob_txt"] [data-testid="stTextInputRootElement"] { min-height:56px; height:auto; border-radius:16px; }
+/* escolhas que avançam no toque */
+[class*="st-key-ob_op"] .stButton > button { min-height:60px !important; border-radius:16px !important; border:1.5px solid #E6E1D6 !important;
+            background:#fff !important; }
+[class*="st-key-ob_op"] .stButton > button p { font-size:1.05rem !important; color:#0D1B2A !important; }
+[class*="st-key-ob_op"] .stButton > button:hover { border-color:#C9A84C !important; }
+[class*="st-key-ob_op_sim"] .stButton > button { background:#0D1B2A !important; border-color:#0D1B2A !important; }
+[class*="st-key-ob_op_sim"] .stButton > button *, [class*="st-key-ob_op_sim"] .stButton > button p { color:#E4CB7E !important; }
+/* valores prontos */
+[class*="st-key-ob_rap"] { display:grid !important; grid-template-columns:repeat(3,1fr); gap:8px !important; margin-bottom:14px; }
+[class*="st-key-ob_rap"] > div { width:100% !important; }
+[class*="st-key-ob_rap"] .stButton > button { min-height:46px !important; border-radius:999px !important; border:1.5px solid #E6E1D6 !important;
+            background:#fff !important; width:100%; }
+[class*="st-key-ob_rap"] .stButton > button p { font-size:.95rem !important; color:#0D1B2A !important; }
+[class*="st-key-ob_rap"] [class*="st-key-ob_rs"] .stButton > button { background:#0D1B2A !important; border-color:#0D1B2A !important; }
+[class*="st-key-ob_rap"] [class*="st-key-ob_rs"] .stButton > button p { color:#E4CB7E !important; }
+/* ambientes em duas colunas, também no celular */
+.st-key-ob_ambs { display:grid !important; grid-template-columns:1fr 1fr; gap:8px !important; }
+.st-key-ob_ambs > div { width:100% !important; min-width:0 !important; }
+.st-key-ob_ambs .stButton > button { min-height:76px !important; border-radius:16px !important; border:1.5px solid #E6E1D6 !important;
+            background:#fff !important; width:100%; }
+[class*="st-key-ob_marc"] { background:#0D1B2A; border-radius:16px; min-height:76px; padding:8px 6px; gap:2px !important; justify-content:center; }
+[class*="st-key-ob_marc"] [data-testid="stMarkdownContainer"] { margin-bottom:0 !important; }
+[class*="st-key-ob_marc"] .ob-an { color:#E4CB7E; font-weight:700; font-size:.9rem; text-align:center; line-height:1.1; }
+[class*="st-key-ob_marc"] .ob-aq { color:#fff; font-weight:700; font-size:1.1rem; text-align:center; min-width:22px; }
+[class*="st-key-ob_marc"] .stButton > button { min-height:40px !important; width:40px; border-radius:50% !important; padding:0 !important;
+            background:#F6F0DF !important; border:none !important; }
+/* horas de cada ambiente: nome e − / + na mesma linha */
+[class*="st-key-ob_lh"] { border-bottom:1px solid #EEE9DF; padding:3px 0; flex-wrap:nowrap !important; }
+[class*="st-key-ob_lh"] > div:first-child { flex:1 1 auto !important; }
+[class*="st-key-ob_lh"] .stNumberInput input { text-align:center; font-weight:700; background:#fff !important; color:#0D1B2A !important; }
+[class*="st-key-ob_lh"] [data-testid="stNumberInputContainer"] { background:#fff; border:1.5px solid #E6E1D6; border-radius:12px; height:44px; }
+[class*="st-key-ob_lh"] [data-testid="stNumberInputContainer"] > div:has(> button) { display:contents; }
+[class*="st-key-ob_lh"] [data-testid="stNumberInputContainer"] button { width:44px; height:42px; background:#F6F0DF; color:#0D1B2A; flex:0 0 44px; }
+[class*="st-key-ob_lh"] [data-testid="stNumberInputStepDown"] { order:-1; border-radius:10px 0 0 10px !important; }
+[class*="st-key-ob_lh"] [data-testid="stMarkdownContainer"] { margin-bottom:0 !important; }
+.ob-lh { font-size:1rem; color:#0D1B2A; }
+.ob-zap { background:#fff; border:1px solid #ECE6D6; border-radius:16px; padding:14px; text-align:center; color:#5F6B7A; font-size:.9rem; margin:6px 0; }
+.ob-zap b { display:block; border-radius:12px; padding:11px; margin:8px 0; font-size:.98rem; }
+.ob-festa { text-align:center; } .ob-festa .i { font-size:2.4rem; line-height:1.1; }
+.ob-festa .ob-ey { color:#2F6B4F; }
+/* a folha da proposta inteira cabe na tela */
+.st-key-ob_folha img { max-height:52vh; width:auto !important; max-width:100%; margin:0 auto; display:block; border:1px solid #E6E1D6;
+            border-radius:10px; box-shadow:0 8px 22px rgba(13,27,42,.12); }
+.st-key-ob_folha [data-testid="stElementContainer"], .st-key-ob_folha [data-testid="stFullScreenFrame"], .st-key-ob_folha [data-testid="stFullScreenFrame"] > div,
+.st-key-ob_folha [data-testid="stImageContainer"], .st-key-ob_folha [data-testid="stImage"] { width:100% !important; text-align:center; }
+.st-key-ob_folha [data-testid="stElementToolbar"] { display:none !important; }
+.st-key-ob_folha { margin-bottom:10px; }
+.ob-termos { margin:0 0 16px; }
+@media (max-height:700px) { .st-key-ob_folha img { max-height:44vh; }
+  .ob-p { font-size:.9rem; line-height:1.4; margin-bottom:10px; } .ob-termos { margin-bottom:6px; }
+  .st-key-ob_ambs .stButton > button, [class*="st-key-ob_marc"] { min-height:68px !important; padding-top:4px; padding-bottom:4px; }
+  [class*="st-key-ob_marc"] .stButton > button { min-height:38px !important; } }
+@media (max-width:480px) { .main .block-container, [data-testid="stMainBlockContainer"] { padding-top:1rem !important; } }
+.stFormSubmitButton > button, .stButton > button[kind="primary"] { min-height:52px !important; border-radius:14px !important; }
+.stFormSubmitButton > button p, .stButton > button[kind="primary"] p { font-size:1rem !important; }
+@media (max-width:640px) { .ob-t { font-size:1.9rem; } }
+</style>"""
+
+# um bloco só: com vários <style> seguidos o Markdown mostra parte do estilo como texto
+ESTILO = "<style>" + "".join(x.replace("<style>", "").replace("</style>", "") for x in (CARTAO, CSS, ESTILO_TELAS)) + "</style>"
 
 
-def _tela_hora(o):
-    _topo(2)
-    st.markdown('<div class="ob-ey">Quanto vale o seu trabalho</div>'
-                '<div class="ob-t">Você já tem o <em>seu preço?</em></div>', unsafe_allow_html=True)
-    modos = {"calcular": "Quero calcular (o app mostra quanto cobrar)", "meu": "Já tenho o meu preço"}
-    o.setdefault("modo", "calcular")
-    o.setdefault("cobra", "hora")
-    o.setdefault("preco", 0)
-    modo = st.radio("Seu preço", list(modos), format_func=modos.get, index=list(modos).index(o["modo"]),
-                    key="ob_modo", label_visibility="collapsed")
-    if modo != o["modo"]:
-        o["modo"], o["valor"] = modo, None
-    if o["modo"] == "meu":
-        c1, c2 = st.columns(2)
-        cobra = c1.radio("Como você cobra?", list(conta.COBRA), format_func=conta.COBRA.get,
-                         index=list(conta.COBRA).index(o["cobra"]), horizontal=True, key="ob_cobra")
-        lo, hi, passo = conta.PRECO_LIMITES[cobra]
-        if cobra != o["cobra"] or not o["preco"]:
-            o["cobra"], o["preco"], o["valor"] = cobra, conta.PRECOS_RAPIDOS[cobra][2], None
-        o["horas"] = c2.number_input("Horas de trabalho por dia", 1.0, 14.0, float(o["horas"]), 0.5, key="ob_horas_meu", format="%.1f")
-        rapido = st.pills("Valores comuns", conta.PRECOS_RAPIDOS[cobra], format_func=_brl,
-                          key=f"ob_rapido_{cobra}", label_visibility="collapsed")
-        if rapido and rapido != st.session_state.get("_ob_rapido_ult"):
-            st.session_state["_ob_rapido_ult"] = rapido
-            o["preco"] = float(rapido)
-            st.session_state[f"ob_preco_{cobra}"] = float(rapido)
-        chave = f"ob_preco_{cobra}"
-        if chave not in st.session_state:
-            st.session_state[chave] = float(min(max(o["preco"], lo), hi))
-        o["preco"] = st.number_input("Quanto você cobra por hora (R$)" if cobra == "hora" else
-                                     "Quanto você cobra por diária (R$)", float(lo), float(hi), step=float(passo),
-                                     key=chave, format="%.0f")
-    else:
-        o["renda"] = st.number_input("Por mês, livre para você (R$)", 500.0, 100000.0, float(o["renda"]), 500.0,
-                                     key="ob_renda", format="%.0f")
-        c1, c2 = st.columns(2)
-        o["dias"] = c1.number_input("Dias de atendimento no mês", 1, 31, int(o["dias"]), key="ob_dias")
-        o["horas"] = c2.number_input("Horas por dia", 1.0, 14.0, float(o["horas"]), 0.5, key="ob_horas")
-    formais = {"mei": "MEI", "simples": "Simples Nacional", "nao": "Ainda não sou formalizada"}
-    o["formal"] = st.radio("Como o seu negócio é formalizado?", list(formais), format_func=formais.get,
-                           index=list(formais).index(o["formal"]), horizontal=True, key="ob_formal")
+def ordem_de(o):
+    """Uma informação por tela (decisão da dona, 02/12/2026), na mesma ordem do app (ordemDe em OnboardingScreen.tsx)."""
+    meu = o.get("modo") == "meu"
+    tem_cliente = bool((o.get("cliente") or "").strip()) and o["cliente"] != CLIENTE_EXEMPLO
+    return (["inicio", "nome", "negocio", "modo"] + (["cobra", "preco"] if meu else ["renda", "dias"]) + ["horas", "formal"]
+            + ([] if meu else ["suahora"]) + ["tipo", "ambientes", "tempo", "assist"] + (["assisthora"] if o.get("assist") else [])
+            + ["valor", "sinal", "cliente"] + (["telcliente"] if tem_cliente else []) + ["cor", "whatsapp", "festa", "conta"])
+
+
+def _seguir(o, muda=0):
+    ordem = ordem_de(o)
+    i = ordem.index(o["passo"]) if o["passo"] in ordem else 0
+    _ir(ordem[max(0, min(len(ordem) - 1, i + (muda or 1)))])
+
+
+def _topo(o):
+    """Voltar e a barra de progresso (sem número: a quantidade de telas muda conforme as respostas)."""
+    st.markdown(ESTILO, unsafe_allow_html=True)
+    ordem = ordem_de(o)
+    feito = min(1.0, ordem.index(o["passo"]) / ordem.index("whatsapp")) if o["passo"] in ordem else 0
+    with st.container(key="ob_topo", horizontal=True):
+        if st.button("", icon=":material/chevron_left:", key=f"ob_v_{o['passo']}", help="Voltar"):
+            _seguir(o, -1)
+        st.markdown(f'<div class="ob-lin"><i style="width:{feito * 100:.0f}%"></i></div>', unsafe_allow_html=True)
+
+
+def _titulo(etapa, a, b):
+    st.markdown(f'<div class="ob-ey">{esc(etapa)}</div><div class="ob-t">{esc(a)} <em>{esc(b)}</em></div>', unsafe_allow_html=True)
+
+
+def _balao(t):
+    st.markdown(f'<div class="ob-balao">{t}</div>', unsafe_allow_html=True)
+
+
+def _continuar(o, texto="Continuar", desligado=False):
+    if st.button(texto, key=f"ob_ok_{o['passo']}", type="primary", use_container_width=True, disabled=desligado):
+        _seguir(o)
+
+
+def _seletor(o, campo, lo, hi, passo, rotulo, sub="", prefixo="", rapidos=None, inteiro=True):
+    """Um número grande com − / + (dá para digitar também); rapidos: valores prontos num toque. Muda o campo do rascunho."""
+    chave = f"ob_sel_{campo}_{o['cobra']}" if campo == "preco" else f"ob_sel_{campo}"
+    if chave not in st.session_state:
+        st.session_state[chave] = int(min(max(float(o[campo] or 0), lo), hi))
+    if prefixo:
+        st.markdown(f'<style>.st-key-{chave} [data-testid="stNumberInputContainer"]::before {{ content:"{prefixo}"; padding-left:16px; '
+                    'color:#5F6B7A; font-size:1.1rem; }</style>', unsafe_allow_html=True)
+
+    def _rapido(x):
+        st.session_state[chave] = int(x)
+    v = st.number_input(rotulo, int(lo), int(hi), step=int(passo), key=chave, label_visibility="collapsed")
+    if sub:
+        st.markdown(f'<div class="ob-sub">{esc(sub)}</div>', unsafe_allow_html=True)
+    if rapidos:
+        # botões, e não st.pills: a escolha antiga da pílula voltava por cima de quem tocava rápido no +
+        with st.container(key=f"ob_rap_{campo}"):
+            for x in rapidos:
+                st.button(_brl(x), key=f"ob_r{'s' if x == v else 'n'}_{campo}_{x}", use_container_width=True, on_click=_rapido, args=(x,))
+    if float(v) != float(o[campo] or 0):
+        o[campo] = int(v) if inteiro else float(v)
+        o["valor"] = None   # o preço da proposta volta a ser o sugerido
+    return o[campo]
+
+
+def _opcoes(o, atual, itens, escolher):
+    """Botões que já avançam no toque. itens: [(valor, texto, ícone)]."""
+    for i, (v, t, ic) in enumerate(itens):
+        with st.container(key=f"ob_op_{'sim' if v == atual else 'nao'}_{o['passo']}_{i}"):
+            if st.button(t, key=f"ob_esc_{o['passo']}_{i}", icon=ic, use_container_width=True):
+                escolher(v)
+                _seguir(o)
+
+
+def _texto(o, campo, rotulo, exemplo, botao="Continuar", valor=None):
+    """Campo de texto num formulário: Enter também avança. Devolve o texto quando ela continua; senão None."""
+    with st.container(key=f"ob_txt_{campo}"):
+        with st.form(f"ob_f_{campo}", border=False):
+            t = st.text_input(rotulo, value=o[campo] if valor is None else valor, placeholder=exemplo, label_visibility="collapsed")
+            espaco = st.container()
+            ok = st.form_submit_button(botao, type="primary", use_container_width=True)
+    return ((t or "").strip() if ok else None), espaco
+
+
+def _fone(t):
+    """(11) 98765-4321, aceitando com ou sem o 55."""
+    d = "".join(c for c in t if c.isdigit())
+    if len(d) in (12, 13) and d.startswith("55"):
+        d = d[2:]
+    return f"({d[:2]}) {d[2:-4]}-{d[-4:]}" if len(d) in (10, 11) else None
+
+
+def _t_nome(o):
+    _titulo("Prazer!", "Como quer ser", "chamada?")
+    t, esp = _texto(o, "nome", "Seu nome", "Ana")
+    esp.markdown('<div class="ob-balao">Em 3 minutos a sua primeira proposta fica pronta, com o preço calculado.</div>', unsafe_allow_html=True)
+    if t == "":
+        st.error("Conta pra gente como quer ser chamada.")
+    elif t:
+        o["nome"] = t[:80]
+        _seguir(o)
+
+
+def _t_negocio(o):
+    _titulo("Seu negócio", "Qual é o nome do", "seu negócio?")
+    t, esp = _texto(o, "empresa", "Nome do seu negócio", "Ana Ribeiro Organização")
+    esp.markdown('<div class="ob-balao">Ele sai no topo da sua proposta. Se pular, sai o seu nome.</div>', unsafe_allow_html=True)
+    if t is not None:
+        o["empresa"] = t[:120]
+        _seguir(o)
+    if st.button("Ainda não tenho um nome · **Pular**", key="ob_pular", type="tertiary", use_container_width=True):
+        o["empresa"] = ""
+        _seguir(o)
+
+
+def _t_modo(o):
+    _titulo("Quanto vale o seu trabalho", "Você já tem o", "seu preço?")
+
+    def escolher(v):
+        if v != o["modo"]:
+            o["modo"], o["valor"] = v, None
+    _opcoes(o, o["modo"], [("calcular", "**Quero calcular** · o app mostra quanto cobrar", ":material/calculate:"),
+                           ("meu", "**Já tenho o meu preço** · uso o valor que já cobro", ":material/sell:")], escolher)
+
+
+def _t_cobra(o):
+    _titulo("Seu preço", "Como você", "cobra?")
+
+    def escolher(v):
+        if v != o["cobra"] or not o["preco"]:
+            o["cobra"], o["preco"], o["valor"] = v, conta.PRECOS_RAPIDOS[v][2], None
+    _opcoes(o, o["cobra"], [(v, t, None) for v, t in conta.COBRA.items()], escolher)
+
+
+def _t_preco(o):
+    _titulo("Seu preço", "Quanto você cobra", "por hora?" if o["cobra"] == "hora" else "por diária?")
+    o["preco"] = o["preco"] or conta.PRECOS_RAPIDOS[o["cobra"]][2]
+    lo, hi, passo = conta.PRECO_LIMITES[o["cobra"]]
+    _seletor(o, "preco", lo, hi, passo, "Seu preço", prefixo="R$", rapidos=conta.PRECOS_RAPIDOS[o["cobra"]])
+    _continuar(o)
+
+
+def _t_renda(o):
+    _titulo("Sua hora", "Quanto você quer ganhar", "por mês?")
+    _seletor(o, "renda", 500, 100000, 500, "Renda por mês", sub="livre para você", prefixo="R$", rapidos=RENDAS)
+    _continuar(o)
+
+
+def _t_dias(o):
+    _titulo("Sua hora", "Quantos dias você atende", "por mês?")
+    _seletor(o, "dias", 1, 31, 1, "Dias de atendimento no mês", sub="dias no mês")
+    _continuar(o)
+
+
+def _t_horas(o):
+    _titulo("Seu preço" if o["modo"] == "meu" else "Sua hora", "Quantas horas você trabalha", "por dia?")
+    _seletor(o, "horas", 1, 14, 1, "Horas de trabalho por dia", sub="horas por dia", inteiro=False)
+    _balao("Com isso o app calcula quantos dias cada serviço leva.")
+    _continuar(o)
+
+
+def _t_formal(o):
+    _titulo("Seu negócio", "Como ele é", "formalizado?")
+
+    def escolher(v):
+        if v != o["formal"]:
+            o["formal"], o["valor"] = v, None
+    _opcoes(o, o["formal"], [(v, t, None) for v, t in conta.FORMAIS.items()], escolher)
+    _balao("O seu preço não muda. Usamos isso só para calcular os impostos." if o["modo"] == "meu"
+           else "Usamos isso para incluir os impostos no seu preço.")
+
+
+def _t_suahora(o):
+    _titulo("Pronto!", "Este é o valor da", "sua hora")
     p = parametros(o)
     hora = pr.hora_sugerida(p)
-    if o["modo"] == "meu":
-        if o["cobra"] == "diaria":
-            topo = (f'<div class="v">{_brl(o["preco"])} por diária</div><div class="ln"><span>Por hora '
-                    f'({p["horas_dia"]:g} h por dia)</span><b>{_brl(round(hora))}</b></div>')
+    st.markdown(f'<div class="ob-res"><div class="l">Sua hora vale</div><div class="v">{_brl(round(hora))}</div>'
+                f'<div class="ln"><span>Diária ({p["horas_dia"]:g} h)</span><b>{_brl(round(hora * p["horas_dia"]))}</b></div>'
+                f'<div class="ln"><span>Abaixo de {_brl(round(pr.hora_minima(p)))} por hora a conta do mês não fecha</span></div></div>'
+                '<p class="ob-p">Já contamos transporte, ferramentas e impostos com valores comuns. Depois você ajusta em '
+                'Precificação.</p>', unsafe_allow_html=True)
+    _continuar(o)
+
+
+def _t_tipo(o):
+    _titulo("Sua primeira proposta", "Qual serviço você quer", "orçar?")
+
+    def escolher(v):
+        if v != o["tipo"]:
+            o["tipo"], o["amb"], o["amb_horas"], o["valor"] = v, {}, {}, None
+    _opcoes(o, o["tipo"], [(v, t, None) for v, t in TIPOS.items()], escolher)
+
+
+def _lista(o):
+    return AMB_ORGANIZACAO if conta.por_ambientes(o["tipo"]) else COMODOS_MUDANCA
+
+
+def _curto(a):
+    return a.replace("Closet / guarda-roupa", "Closet").replace("Sala / estante", "Sala")
+
+
+def _qtd(o, a, n):
+    o["amb"][a] = max(0, min(9, n))
+    o["valor"] = None
+
+
+def _t_ambientes(o):
+    org = conta.por_ambientes(o["tipo"])
+    _titulo("Toque para marcar", "Quais" if org else "Quais cômodos", "ambientes?" if org else "entram?")
+    with st.container(key="ob_ambs"):
+        for i, a in enumerate(_lista(o)):
+            n = int(o["amb"].get(a) or 0)
+            if not n:
+                st.button(_curto(a), key=f"ob_amb_{i}", use_container_width=True, on_click=_qtd, args=(o, a, 1))
+                continue
+            with st.container(key=f"ob_marc_{i}"):
+                st.markdown(f'<div class="ob-an">{esc(_curto(a))}</div>', unsafe_allow_html=True)
+                with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center", gap="small"):
+                    st.button("", icon=":material/remove:", key=f"ob_menos_{i}", on_click=_qtd, args=(o, a, n - 1), help=f"Menos {_curto(a)}")
+                    st.markdown(f'<div class="ob-aq">{n}</div>', unsafe_allow_html=True, width="content")
+                    st.button("", icon=":material/add:", key=f"ob_mais_{i}", on_click=_qtd, args=(o, a, n + 1), disabled=n >= 9,
+                              help=f"Mais {_curto(a)}")
+    _continuar(o, desligado=not any(o["amb"].get(a) for a in _lista(o)))
+
+
+def _t_tempo(o):
+    marcados = [a for a in _lista(o) if o["amb"].get(a)]
+    _titulo("Já preenchido, ajuste se quiser", "Quantas horas", "em cada um?" if len(marcados) > 1 else "de trabalho?")
+    o.setdefault("amb_horas", {})
+    for i, a in enumerate(marcados):
+        with st.container(key=f"ob_lh_{i}", horizontal=True, vertical_alignment="center"):
+            q = f" ({o['amb'][a]})" if o["amb"][a] > 1 else ""
+            st.markdown(f'<div class="ob-lh">{esc(_curto(a))}{q}</div>', unsafe_allow_html=True)
+            h = st.number_input(f"Horas em {_curto(a)}", 1, 16, int(conta.horas_de(o, a)), 1, key=f"ob_h_{o['tipo']}_{i}",
+                                label_visibility="collapsed", width=150)
+        if h != int(conta.horas_de(o, a)):
+            o["valor"] = None
+        if h == conta.horas_padrao(o["tipo"], a):
+            o["amb_horas"].pop(a, None)
         else:
-            topo = (f'<div class="v">{_brl(o["preco"])} por hora</div><div class="ln"><span>Diária ({p["horas_dia"]:g} h)'
-                    f'</span><b>{_brl(round(hora * p["horas_dia"]))}</b></div>')
-        st.markdown(f'<div class="ob-res"><div class="l">Seu preço</div>{topo}'
-                    '<div class="ln"><span>O app usa esse valor nas suas propostas</span></div></div>'
-                    '<p class="ob-p" style="font-size:.8rem">Depois você ajusta custos e margem em Precificação.</p>',
-                    unsafe_allow_html=True)
-    else:
-        st.markdown(f'<div class="ob-res"><div class="l">Sua hora vale</div><div class="v">{_brl(round(hora))}</div>'
-                    f'<div class="ln"><span>Diária ({p["horas_dia"]:g} h)</span><b>{_brl(round(hora * p["horas_dia"]))}</b></div>'
-                    f'<div class="ln"><span>Abaixo de {_brl(round(pr.hora_minima(p)))} por hora a conta do mês não fecha</span></div></div>'
-                    '<p class="ob-p" style="font-size:.8rem">Já contamos transporte, ferramentas e impostos com valores '
-                    'comuns. Depois você ajusta tudo em Precificação.</p>', unsafe_allow_html=True)
-    if st.button("Continuar", key="ob_hora_ok", type="primary", use_container_width=True):
-        _ir("orcamento")
-    _voltar("voce", "ob_hora_v")
+            o["amb_horas"][a] = float(h)
+    _continuar(o)
+
+
+def _t_assist(o):
+    _titulo("Sua equipe", "Alguma assistente vai", "com você?")
+    n = _seletor(o, "assist", 0, 10, 1, "Quantas assistentes")
+    st.markdown(f'<div class="ob-sub">{"só eu" if not n else "assistente" if n == 1 else "assistentes"}</div>', unsafe_allow_html=True)
+    _balao("O valor da assistente é à parte: o seu preço não diminui.")
+    _continuar(o)
+
+
+def _t_assisthora(o):
+    _titulo("Sua equipe", "Quanto cada assistente recebe" if o["assist"] > 1 else "Quanto a assistente recebe", "por hora?")
+    o["assist_hora"] = o.get("assist_hora") or conta.ASSIST_HORA
+    _seletor(o, "assist_hora", 5, 500, 5, "Valor da hora da assistente", sub="por hora", prefixo="R$", inteiro=False)
+    _balao("Esse valor é somado ao seu na proposta.")
+    _continuar(o)
 
 
 def _horas_txt(o, r):
@@ -318,99 +576,146 @@ def _horas_txt(o, r):
     return f"{h(r['horas_trabalho'])} de trabalho ≈ {max(1, math.ceil(r['dias_no_local'] - 1e-9))} dia(s) de {h(float(o['horas']))}"
 
 
-def _linha_equipe(o, r):
-    if not o["assist"]:
-        return ""
-    quem = "Assistente" if o["assist"] == 1 else f'{o["assist"]} assistentes'
-    horas = f'{round(r["horas_assistentes"], 1):g}'.replace(".", ",")
-    return (f'<div class="ln"><span>{quem} à parte: {horas} h × {_brl(o.get("assist_hora"))}</span>'
-            f'<span>{_brl(r["equipe_preco"])}</span></div>')
-
-
-def _tela_orcamento(o):
-    _topo(3)
-    st.markdown('<div class="ob-ey">Vamos precificar</div><div class="ob-t">Qual serviço você quer <em>orçar?</em></div>',
-                unsafe_allow_html=True)
-    tipo = st.radio("Serviço", list(TIPOS), format_func=TIPOS.get, index=list(TIPOS).index(o["tipo"]),
-                    horizontal=True, key="ob_tipo", label_visibility="collapsed")
-    if tipo != o["tipo"]:
-        o["tipo"], o["amb"], o["valor"], o["amb_horas"] = tipo, {}, None, {}
-    lista = AMB_ORGANIZACAO if conta.por_ambientes(o["tipo"]) else COMODOS_MUDANCA
-    st.markdown('<p class="ob-p" style="margin-top:6px">' + ("Quais ambientes? Marque a quantidade."
-                if conta.por_ambientes(o["tipo"]) else "Quais cômodos entram na mudança?") + "</p>",
-                unsafe_allow_html=True)
-    cols = st.columns(2)
-    for i, a in enumerate(lista):
-        rot = a.replace("Closet / guarda-roupa", "Closet").replace("Sala / estante", "Sala")
-        o["amb"][a] = cols[i % 2].number_input(f"{rot} · cerca de {conta.horas_de(o, a):g} h", 0, 9,
-                                               int(o["amb"].get(a, 0)), key=f"ob_amb_{o['tipo']}_{i}")
-    marcados = [a for a in lista if o["amb"].get(a)]
-    if marcados:
-        with st.expander("Ajustar as horas de cada ambiente"):
-            st.caption("Se o seu trabalho leva mais ou menos tempo, ajuste de 1 em 1 hora.")
-            o.setdefault("amb_horas", {})
-            c2 = st.columns(2)
-            for j, a in enumerate(marcados):
-                rot = a.replace("Closet / guarda-roupa", "Closet").replace("Sala / estante", "Sala")
-                h = c2[j % 2].number_input(f"{rot} (horas{' cada' if o['amb'][a] > 1 else ''})", 1, 16,
-                                           int(conta.horas_de(o, a)), 1, key=f"ob_h_{o['tipo']}_{a}")
-                if h == conta.horas_padrao(o["tipo"], a):
-                    o["amb_horas"].pop(a, None)
-                else:
-                    o["amb_horas"][a] = float(h)
-    o["assist"] = int(st.number_input("Quantas assistentes vão com você? (0 se for sozinha)", 0, 10, int(o["assist"]),
-                                      key="ob_assist"))
+def _linhas_preco(o, r):
+    linhas = [(_horas_txt(o, r), "")]
+    equipe = []
     if o["assist"]:
-        o["assist_hora"] = float(st.number_input("Quanto cada assistente recebe por hora? (R$) É à parte: o seu preço não diminui",
-                                                 5, 500, int(o.get("assist_hora") or conta.ASSIST_HORA), 5, key="ob_assist_hora"))
-    r = orcamento(o)
-    if r and o.get("modo") == "meu":
-        o["valor"] = None
+        quem = "Assistente" if o["assist"] == 1 else f'{o["assist"]} assistentes'
+        horas = f'{round(r["horas_assistentes"], 1):g}'.replace(".", ",")
+        equipe = [(f"{quem}: {horas} h × {_brl(o.get('assist_hora'))}", _brl(r["equipe_preco"]))]
+    if o["modo"] == "meu":
         if o["cobra"] == "diaria":
-            linha = f'Você: {r["dias_cobrados"]} dia(s) × {_brl(o["preco"])}', _brl(r["dias_cobrados"] * o["preco"])
+            linhas.append((f'Você: {r["dias_cobrados"]} dia(s) × {_brl(o["preco"])}', _brl(r["dias_cobrados"] * o["preco"])))
         else:
-            linha = f'Você: {r["horas_trabalho"]:g} h × '.replace(".", ",") + _brl(o["preco"]), _brl(r["horas_trabalho"] * o["preco"])
-        extra = _linha_equipe(o, r)
-        st.markdown(f'<div class="ob-res"><div class="l">Pelo seu preço</div><div class="v">{_brl(r["sugerido"])}</div>'
-                    f'<div class="ln"><span>{_horas_txt(o, r)}</span></div>'
-                    f'<div class="ln"><span>{linha[0]}</span><b>{linha[1]}</b></div>{extra}</div>', unsafe_allow_html=True)
-    elif r:
-        o["valor"] = None
-        st.markdown(f'<div class="ob-res"><div class="l">Preço sugerido</div><div class="v">{_brl(r["sugerido"])}</div>'
-                    f'<div class="ln"><span>{_horas_txt(o, r)}</span></div>'
-                    f'<div class="ln"><span>{max(1, math.ceil(r["dias_no_local"]))} dia(s) · {r["pessoas"]} pessoa(s)'
-                    f'</span><span>fica para você <b>{_brl(r["lucro"])}</b></span></div>{_linha_equipe(o, r)}'
-                    f'<div class="ln"><span>Preço mínimo</span><span>{_brl(r["preco_minimo"])}</span></div></div>',
-                    unsafe_allow_html=True)
+            linhas.append((f'Você: {r["horas_trabalho"]:g} h × '.replace(".", ",") + _brl(o["preco"]), _brl(r["horas_trabalho"] * o["preco"])))
+        return linhas + equipe
+    if equipe:
+        linhas.append(("Você", _brl(r["seu_preco"])))
+    return linhas + equipe + [("Fica para você", _brl(r["lucro"])), ("Preço mínimo", _brl(r["preco_minimo"]))]
+
+
+def _t_valor(o):
+    meu = o["modo"] == "meu"
+    _titulo("O preço da proposta", "Pelo seu preço," if meu else "Sugerimos", "fica assim" if meu else "este valor")
+    r = orcamento(o)
+    if not r:   # voltou e desmarcou tudo
+        _ir("ambientes")
+    sug = float(r["sugerido"])
+    chave = "ob_sel_valor"
+    if chave not in st.session_state:
+        st.session_state[chave] = int(round(_valor(o)))
+    st.markdown(f'<style>.st-key-{chave} [data-testid="stNumberInputContainer"]::before {{ content:"R$"; padding-left:16px; color:#5F6B7A; '
+                'font-size:1.1rem; }</style>', unsafe_allow_html=True)
+    v = st.number_input("Valor da proposta", 50, 500000, step=50, key=chave, label_visibility="collapsed")
+    o["valor"] = float(v) if abs(v - round(sug)) > 0.5 else None
+    if o["valor"]:
+        def _sugerido():
+            st.session_state[chave], o["valor"] = int(round(sug)), None
+        st.button(f"Voltar para {_brl(sug)}", key="ob_val_volta", type="tertiary", use_container_width=True, on_click=_sugerido)
     else:
-        st.markdown('<div class="ob-dica">Marque pelo menos um ambiente para ver o preço.</div>', unsafe_allow_html=True)
-    if st.button("Continuar", key="ob_orc_ok", type="primary", use_container_width=True, disabled=not r):
-        _ir("cliente")
-    _voltar("hora", "ob_orc_v")
+        st.markdown('<div class="ob-sub">toque em − ou + para ajustar</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="ob-res"><div class="l">Como chegamos em {_brl(sug)}</div>'
+                + "".join(f'<div class="ln"><span>{a}</span><b>{b}</b></div>' for a, b in _linhas_preco(o, r)) + "</div>", unsafe_allow_html=True)
+    _continuar(o)
 
 
-def _tela_cliente(o):
-    _topo(4)
-    st.markdown('<div class="ob-ey">Quase lá</div><div class="ob-t">Para quem é <em>essa proposta?</em></div>',
-                unsafe_allow_html=True)
-    o["cliente"] = st.text_input("Nome da cliente", value="" if o["cliente"] == CLIENTE_EXEMPLO else o["cliente"],
-                                 placeholder="Juliana Ferraz", key="ob_cli")
-    o["tel_cliente"] = st.text_input("Telefone da cliente (opcional)", value=o["tel_cliente"],
-                                     placeholder="(11) 99999-9999", key="ob_cli_tel")
-    r = orcamento(o) or {}
-    c1, c2 = st.columns(2)
-    valor = c1.number_input("Valor da proposta (R$)", 0.0, 500000.0, float(_valor(o)), 10.0, key="ob_valor",
-                            format="%.0f", help=f"Sugerido: {_brl(r.get('sugerido'))}")
-    o["valor"] = valor if abs(valor - float(r.get("sugerido") or 0)) > 0.5 else None
-    o["sinal_pct"] = c2.number_input("Sinal na aprovação (%)", 0, 100, int(o["sinal_pct"]), 5, key="ob_sinal")
-    if st.button("Ver minha proposta", key="ob_cli_ok", type="primary", use_container_width=True):
-        if not (o["cliente"] or "").strip():
-            o["cliente"] = CLIENTE_EXEMPLO
-        _ir("marca")
-    if st.button("Ainda não tenho cliente · usar um exemplo", key="ob_cli_ex", use_container_width=True):
-        o["cliente"] = CLIENTE_EXEMPLO
-        _ir("marca")
-    _voltar("orcamento", "ob_cli_v")
+def _t_sinal(o):
+    _titulo("Para reservar a data", "Quanto você pede", "de sinal?")
+    valor = o["valor"]
+    n = _seletor(o, "sinal_pct", 0, 100, 5, "Sinal em %")
+    o["valor"] = valor   # o sinal não mexe no preço
+    st.markdown(f'<div class="ob-sub">{f"{n}% = {_brl(_valor(o) * n / 100)} na aprovação" if n else "sem sinal"}</div>', unsafe_allow_html=True)
+    _continuar(o)
+
+
+def _t_cliente(o):
+    _titulo("Quase lá", "Para quem é", "essa proposta?")
+    t, _ = _texto(o, "cliente", "Nome da cliente", "Nome da cliente", valor="" if o["cliente"] == CLIENTE_EXEMPLO else o["cliente"])
+    exemplo = st.button("Ainda não tenho cliente · **usar um exemplo**", key="ob_cli_ex", type="tertiary", use_container_width=True)
+    if exemplo or t == "":
+        o["cliente"], o["tel_cliente"] = CLIENTE_EXEMPLO, ""
+        _ir("cor")
+    elif t:
+        o["cliente"] = t[:120]
+        _seguir(o)
+
+
+def _t_telcliente(o):
+    _titulo("Para enviar a proposta", "Qual é o WhatsApp", f"de {o['cliente'].split(' ')[0]}?")
+    t, esp = _texto(o, "tel_cliente", "WhatsApp da cliente", "(11) 99999-9999", botao="Ver minha proposta")
+    esp.markdown('<div class="ob-balao">Não tem agora? Pode continuar sem preencher.</div>', unsafe_allow_html=True)
+    if t is not None:
+        if t and not _fone(t):
+            st.error("Faltam números. Escreva com o DDD.")
+        else:
+            o["tel_cliente"] = _fone(t) or ""
+            _seguir(o)
+
+
+def _folha(o):
+    png = _previa_png(o)
+    if png:
+        with st.container(key="ob_folha"):
+            st.image(png)
+    else:
+        _previa(o)
+
+
+def _t_cor(o):
+    _titulo("Com a sua cara", "Escolha a", "sua cor")
+    # as opções do rádio viram bolinhas na cor (o nome fica só para leitores de tela)
+    bolas = "".join(
+        f'.st-key-ob_cor [role="radiogroup"] > div:nth-child({i}) label > div > div:first-child {{ background:{c} !important; }}'
+        for i, c in enumerate(CORES.values(), 1))
+    st.markdown('<style>.st-key-ob_cor [role="radiogroup"] { gap:12px !important; flex-wrap:wrap; margin:0 0 4px; justify-content:center; }'
+                '.st-key-ob_cor [role="radiogroup"] label > div > div:first-child { width:38px !important; '
+                'height:38px !important; border:none !important; border-radius:50% !important; margin:0 !important; '
+                'cursor:pointer; box-shadow:0 0 0 1px rgba(13,27,42,.12); }'
+                '.st-key-ob_cor [role="radiogroup"] label > div > div:first-child > div { display:none !important; }'
+                '.st-key-ob_cor [role="radiogroup"] > div[data-selected="true"] label > div > div:first-child '
+                '{ box-shadow:0 0 0 3px #FFFFFF, 0 0 0 5px #C9A84C !important; }'
+                '.st-key-ob_cor [data-testid="stMarkdownContainer"] { position:absolute; width:1px; height:1px; '
+                'overflow:hidden; clip:rect(0 0 0 0); }' + bolas + '</style>', unsafe_allow_html=True)
+    o["cor"] = st.radio("Cor da proposta", list(CORES), index=list(CORES).index(o["cor"]), horizontal=True,
+                        key="ob_cor", label_visibility="collapsed")
+    _folha(o)
+    _continuar(o)
+
+
+def _t_whatsapp(o):
+    _titulo("Último passo", "Qual é o", "seu WhatsApp?")
+    cor = CORES.get(o["cor"], "#2F7D57")
+    letra = "#0D1B2A" if cor == "#B8943D" else "#FFFFFF"
+    st.markdown('<p class="ob-p">A proposta vai com o <b>link do seu WhatsApp</b>, pronta para a cliente clicar.</p>', unsafe_allow_html=True)
+    with st.container(key="ob_txt_whatsapp"):
+        with st.form("ob_f_whatsapp", border=False):
+            t = st.text_input("Seu WhatsApp com DDD", value=o["whatsapp"], placeholder="(11) 98765-4321", label_visibility="collapsed")
+            st.markdown(f'<div class="ob-zap">A cliente vê este botão na proposta:<b style="background:{cor};color:{letra}">Aprovar pelo '
+                        'WhatsApp</b>Ela toca e a conversa abre direto com você.</div>', unsafe_allow_html=True)
+            dicas = st.checkbox("Quero dicas do Planner no WhatsApp", value=o["ok_whats"])
+            ok = st.form_submit_button("Continuar", type="primary", use_container_width=True)
+    if ok:
+        t = (t or "").strip()
+        if t and not _fone(t):
+            st.error("Faltam números. Escreva com o DDD.")
+            return
+        o["whatsapp"], o["ok_whats"] = _fone(t) or "", bool(dicas)
+        salvar_rascunho(o)
+        st.query_params["onb"] = o["token"]
+        _evento("onboarding_proposta_pronta")
+        _seguir(o)
+
+
+def _t_festa(o):
+    nome = esc((o["nome"] or "").split(" ")[0])
+    st.markdown(ESTILO, unsafe_allow_html=True)
+    st.markdown(f'<div class="ob-festa"><div class="i">🎉</div><div class="ob-ey">Parabéns{", " + nome if nome else ""}!</div>'
+                '<div class="ob-t">Sua primeira proposta <em>está pronta</em></div></div>', unsafe_allow_html=True)
+    _folha(o)
+    with st.container(key="ob_comecar"):
+        _continuar(o, "Entre para baixar o Planner")
+    st.markdown('<div class="ob-pequeno">' + ("A conta e esta proposta são grátis" if plano_gratis.ligado_no_site()
+                else "7 dias grátis com tudo liberado · sem cartão") + '</div>', unsafe_allow_html=True)
 
 
 def _previa(o):
@@ -428,7 +733,8 @@ def _previa(o):
 def _previa_png(o):
     """A proposta de verdade em imagem (gerada de novo só quando algo muda)."""
     chave = json.dumps([o.get(k) for k in ("cor", "whatsapp", "cliente", "empresa", "nome", "tipo", "amb", "assist",
-                                           "valor", "sinal_pct", "renda", "dias", "horas", "formal")], default=str)
+                                           "valor", "sinal_pct", "renda", "dias", "horas", "formal",
+                                           "modo", "cobra", "preco", "assist_hora", "amb_horas")], default=str)
     guardada = st.session_state.get("_ob_previa")
     if guardada and guardada[0] == chave:
         return guardada[1]
@@ -441,50 +747,12 @@ def _previa_png(o):
     return png
 
 
-def _tela_marca(o):
-    _topo(5)
-    st.markdown('<div class="ob-ey">Com a sua cara</div><div class="ob-t">Escolha a <em>sua cor</em></div>',
-                unsafe_allow_html=True)
-    # as opções do rádio viram bolinhas na cor (o nome fica só para leitores de tela)
-    bolas = "".join(
-        f'.st-key-ob_cor [role="radiogroup"] > div:nth-child({i}) label > div > div:first-child {{ background:{c} !important; }}'
-        for i, c in enumerate(CORES.values(), 1))
-    st.markdown('<style>.st-key-ob_cor [role="radiogroup"] { gap:12px !important; flex-wrap:wrap; margin:6px 0 4px; }'
-                '.st-key-ob_cor [role="radiogroup"] label > div > div:first-child { width:36px !important; '
-                'height:36px !important; border:none !important; border-radius:50% !important; margin:0 !important; '
-                'cursor:pointer; box-shadow:0 0 0 1px rgba(13,27,42,.12); }'
-                '.st-key-ob_cor [role="radiogroup"] label > div > div:first-child > div { display:none !important; }'
-                '.st-key-ob_cor [role="radiogroup"] > div[data-selected="true"] label > div > div:first-child '
-                '{ box-shadow:0 0 0 3px #FFFFFF, 0 0 0 5px #C9A84C !important; }'
-                '.st-key-ob_cor [data-testid="stMarkdownContainer"] { position:absolute; width:1px; height:1px; '
-                'overflow:hidden; clip:rect(0 0 0 0); }' + bolas + '</style>', unsafe_allow_html=True)
-    o["cor"] = st.radio("Cor da proposta", list(CORES), index=list(CORES).index(o["cor"]), horizontal=True,
-                        key="ob_cor", label_visibility="collapsed")
-    o["whatsapp"] = st.text_input("Seu WhatsApp · sai na proposta para a cliente responder", value=o["whatsapp"],
-                                  placeholder="(11) 98765-4321", key="ob_zap")
-    png = _previa_png(o)
-    if png:
-        st.image(png, use_container_width=True)
-        st.markdown('<p class="ob-pequeno">É assim que a sua cliente vai receber. Troque a cor e veja na hora.</p>',
-                    unsafe_allow_html=True)
-    else:
-        _previa(o)
-    o["ok_whats"] = st.checkbox("Quero receber dicas e ajuda do Planner pelo WhatsApp (pode sair quando quiser)",
-                                value=o["ok_whats"], key="ob_ok_zap")
-    if st.button("Gostei, quero baixar", key="ob_marca_ok", type="primary", use_container_width=True):
-        salvar_rascunho(o)
-        st.query_params["onb"] = o["token"]
-        _evento("onboarding_proposta_pronta")
-        _ir("conta")
-    _voltar("cliente", "ob_marca_v")
-
-
 def _tela_conta(o):
-    _topo(6)
-    st.markdown('<div class="ob-ey">Sua proposta está pronta 🎉</div>'
-                '<div class="ob-t">Crie sua conta grátis para <em>baixar e guardar</em></div>'
-                '<p class="ob-p">Guardamos sua hora, a cliente, a proposta e a sua marca. Você usa no computador e no '
-                'celular.</p>', unsafe_allow_html=True)
+    _topo(o)
+    st.markdown('<div class="ob-ey">Falta só isso</div>'
+                '<div class="ob-t">Crie sua <em>conta grátis</em></div>'
+                '<p class="ob-p">Assim a sua proposta fica guardada e você já pode enviar para a cliente. Funciona no celular e no '
+                'computador.</p>', unsafe_allow_html=True)
     if not o.get("token"):
         salvar_rascunho(o)
     try:
@@ -497,7 +765,7 @@ def _tela_conta(o):
         email = st.text_input("E-mail", value=o.get("email") or "")
         senha = st.text_input("Senha (mínimo 6 caracteres)", type="password")
         aceito = st.checkbox("Li e aceito os Termos de Uso e a Política de Privacidade")
-        st.markdown('<div class="ob-pequeno"><a href="?show_termos=true" target="_blank">Termos de Uso</a> · '
+        st.markdown('<div class="ob-pequeno ob-termos"><a href="?show_termos=true" target="_blank">Termos de Uso</a> · '
                     '<a href="?show_politica=true" target="_blank">Política de Privacidade</a></div>',
                     unsafe_allow_html=True)
         enviar = st.form_submit_button("Criar conta e baixar o PDF", type="primary", use_container_width=True)
@@ -518,7 +786,6 @@ def _tela_conta(o):
                 st.error(f"Não foi possível criar a conta: {r.get('error')}")
     st.markdown('<div class="ob-pequeno">' + ("A conta e a sua primeira proposta são grátis" if plano_gratis.ligado_no_site()
                 else "7 dias grátis com tudo liberado · sem cartão") + '</div>', unsafe_allow_html=True)
-    _voltar("marca", "ob_conta_v")
 
 
 def _evento(nome):
@@ -532,9 +799,15 @@ def _evento(nome):
 def mostrar():
     """Tela do onboarding antes da conta (chamar no bloco sem login, com st.stop() depois)."""
     o = estado()
-    telas = {"inicio": _tela_inicio, "voce": _tela_voce, "hora": _tela_hora, "orcamento": _tela_orcamento,
-             "cliente": _tela_cliente, "marca": _tela_marca, "conta": _tela_conta}
-    telas.get(o["passo"], _tela_inicio)(o)
+    telas = {"nome": _t_nome, "negocio": _t_negocio, "modo": _t_modo, "cobra": _t_cobra, "preco": _t_preco, "renda": _t_renda,
+             "dias": _t_dias, "horas": _t_horas, "formal": _t_formal, "suahora": _t_suahora, "tipo": _t_tipo,
+             "ambientes": _t_ambientes, "tempo": _t_tempo, "assist": _t_assist, "assisthora": _t_assisthora, "valor": _t_valor,
+             "sinal": _t_sinal, "cliente": _t_cliente, "telcliente": _t_telcliente, "cor": _t_cor, "whatsapp": _t_whatsapp}
+    if o["passo"] in telas:
+        _topo(o)
+        telas[o["passo"]](o)
+    else:
+        {"festa": _t_festa, "conta": _tela_conta}.get(o["passo"], _tela_inicio)(o)
 
 
 # ---------------------------------------------------------------- depois da conta
@@ -562,7 +835,6 @@ def concluir(db):
             return None
     except Exception:
         pass
-    from utils import checkout_teste
     resumo = conta.gravar(db, o, "web_onboarding_v2", cartao=plano_gratis.ligado_no_site() and checkout_teste.disponivel())
     if resumo is None:
         return None
@@ -628,7 +900,7 @@ def esc(t):
 
 
 def mostrar_pronto():
-    """Tela final, já com a conta: parabéns, a proposta na cor dela, enviar (WhatsApp e PDF), o que ficou salvo e o
+    """Tela final, já com a conta: a proposta na cor dela, enviar (WhatsApp e PDF), o que ficou salvo e o
     que vem agora. True se mostrou."""
     r = st.session_state.get("_ob_resumo")
     if not r:
@@ -637,9 +909,9 @@ def mostrar_pronto():
     from utils.visual import hoje
     st.markdown(CARTAO + CSS + PARABENS_CSS, unsafe_allow_html=True)
     nome = (r.get("nome") or "").split(" ")[0] or "organizer"
-    st.markdown(f'<div class="pb-ic" style="text-align:center">🎉</div><div class="pb-ey">Parabéns, {esc(nome)}!</div>'
-                '<div class="pb-t">Sua primeira proposta <em>foi criada</em></div>'
-                '<p class="pb-sub">Em poucos minutos você calculou o seu preço e montou uma proposta profissional.</p>',
+    st.markdown(f'<div class="pb-ey">Tudo salvo, {esc(nome)}!</div>'
+                '<div class="pb-t">Agora é só enviar <em>a sua proposta</em></div>'
+                '<p class="pb-sub">Sua conta foi criada e a proposta já está guardada.</p>',
                 unsafe_allow_html=True)
     png = _imagem_proposta(r)
     if png:
