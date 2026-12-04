@@ -117,10 +117,16 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   a assistente recebe só N dias × horas_dia; as horas que sobram ficam com a organizer. O valor da hora continua só
   em Sua hora > Taxas (o campo mostra o valor como aviso). Testes: `tests/test_dias_assistente.py`.
 
-## Onde paramos (03/12/2026) — LER PRIMEIRO
+## Onde paramos (04/12/2026) — LER PRIMEIRO
+- **Origem do anúncio no login do Google (no ar desde 04/12, 08h55, `ddc11e8`):** `salvar_rascunho` guarda UTMs, tema e `ref` na coluna `origem` de
+  `onboarding_rascunhos`; `recuperar_origem` devolve à sessão na volta do Google e no `?onb=`, **antes** do cadastro (dentro de `concluir` é tarde).
+  Dentro do Instagram/Facebook (`navegador_interno`, pelo User-Agent) não há botão do Google, só e-mail. Testes: `tests/test_origem_google.py` (258 no total).
+  Falta: conta nova pelo Google de verdade e o link aberto no Instagram num celular real (a dona faz).
+  Limite conhecido: quem toca em "Já tem conta? Entrar" e cria a conta pelo Google ali não tem rascunho e fica sem origem.
+- **Parte B do pedido de medição do OpenBot** (contas de teste fora da Meta, ordem dos avisos do Stripe e outros): NÃO feita, fica para outra sessão.
 - **Cartão depois da proposta LIGADO no site em 03/12** (`CARTAO_APOS_PROPOSTA=1` no Render, junto com os textos da landing). O log do site mostra
   `[checkout teste] pronto` na 1ª visita às boas-vindas de cada processo; se mostrar INDISPONÍVEL, conta nova cai nos 7 dias sem cartão.
-  Para desligar: tirar a variável E voltar os textos da landing. **Falta um cadastro de verdade com cartão** (a dona faz). Apps: ainda 7 dias sem cartão.
+  Para desligar: tirar a variável E voltar os textos da landing. **Cadastro de verdade com cartão feito pela dona em 04/12, 07h53**: conta, cartão e StartTrial registrados. Apps: ainda 7 dias sem cartão.
 - **Plano Grátis (acertos de 03/12, do 1º cadastro de verdade da dona):** os menus abrem e mostram tudo; o convite para assinar só aparece quando tenta
   gravar (janela) ou dentro de uma janela (aviso rápido), nunca os dois. `_LIBERADAS` em `utils/somente_leitura.py` inclui os registros do sistema (funil,
   acesso, indicação, convite): tabela nova que o site grava sozinho precisa entrar ali, senão o aviso volta em qualquer clique.
