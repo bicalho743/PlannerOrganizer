@@ -274,7 +274,8 @@ def _det_aprovacao(proposta_id, proposta):
 
 
 def _det_acoes(proposta_id, proposta, status, cliente, itens=None):
-    """Enviar pelo WhatsApp · Baixar PDF · Agendar na agenda."""
+    """Enviar pelo WhatsApp · Baixar PDF · Agendar na agenda.
+    Serviço concluído: o PDF do topo é o relatório da cliente (fechamento); a proposta fica em Relatórios PDF."""
     from utils.nova_proposta import link_whatsapp, mensagem_whatsapp
     from utils.propostas_dados import _data
     nome = proposta.get('nome') or proposta.get('cliente_nome') or ''
@@ -294,7 +295,9 @@ def _det_acoes(proposta_id, proposta, status, cliente, itens=None):
             def _gerar():
                 from utils.propostas_helper import gerar_pdf_cliente_proposta
                 try:
-                    ok, msg, arq = gerar_pdf_cliente_proposta(st.session_state.db, proposta_id, tipo_documento="proposta")
+                    ok, msg, arq = gerar_pdf_cliente_proposta(
+                        st.session_state.db, proposta_id,
+                        tipo_documento="fechamento" if status == 'finalizada' else "proposta")
                 except Exception as e:
                     return None, None, str(e)
                 return (arq, os.path.basename(arq), None) if ok and arq else (None, None, msg)
@@ -309,7 +312,8 @@ def _det_acoes(proposta_id, proposta, status, cliente, itens=None):
                 from utils import plano_gratis
                 from utils.database import engine as _eng_pg, get_usuario_id_from_session
                 livre = plano_gratis.proposta_livre(_eng_pg, get_usuario_id_from_session(), proposta_id)
-            baixar_pdf("Baixar PDF", f"proposta_det_{proposta_id}_{versao}", _gerar, livre=livre)
+            baixar_pdf("Relatório da cliente" if status == 'finalizada' else "Baixar PDF",
+                       f"proposta_det_{proposta_id}_{versao}", _gerar, livre=livre)
         with c3:
             ini = _data(proposta.get('data_inicio'))
             if status in ('finalizada', 'recusada'):
@@ -452,20 +456,22 @@ def _aba_itens(proposta_id, rot, status, itens):
 def _aba_relatorios(proposta_id, proposta, status):
     nome_cliente = proposta.get('nome', proposta.get('cliente_nome', 'Cliente'))
     numero = proposta.get('numero', proposta_id)
+
+    def _prop():
+        from utils.propostas_helper import gerar_pdf_cliente_proposta
+        try:
+            ok, msg, arq = gerar_pdf_cliente_proposta(st.session_state.db, proposta_id, tipo_documento="proposta")
+        except Exception as e:
+            return None, None, str(e)
+        return (arq, os.path.basename(arq), None) if ok and arq else (None, None, msg)
+
     rc1, rc2 = st.columns(2)
     with rc1:
         if status in ('em_aberto', 'aprovada'):
-            def _prop():
-                from utils.propostas_helper import gerar_pdf_cliente_proposta
-                try:
-                    ok, msg, arq = gerar_pdf_cliente_proposta(st.session_state.db, proposta_id, tipo_documento="proposta")
-                except Exception as e:
-                    return None, None, str(e)
-                return (arq, os.path.basename(arq), None) if ok and arq else (None, None, msg)
             baixar_pdf("Baixar proposta da cliente", f"rel_prop_{proposta_id}", _prop,
                        legenda="Proposta de serviço para enviar")
         else:
-            _report_card_download("", "relatório do cliente", "Fechamento do serviço para a cliente", proposta_id,
+            _report_card_download("", "relatório da cliente", "Fechamento do serviço para a cliente", proposta_id,
                                   "cliente", nome_cliente, numero)
     with rc2:
         _report_card_download("", "relatório interno", "Margens e custos, só para você", proposta_id, "interno",
@@ -477,6 +483,11 @@ def _aba_relatorios(proposta_id, proposta, status):
     with rc4:
         _report_card_download("", "relatório de produtos", "Produtos vendidos na organização", proposta_id, "vendas",
                               nome_cliente, numero)
+    if status == 'finalizada':   # o topo passa a baixar o relatório: a proposta continua aqui
+        rc5, _ = st.columns(2)
+        with rc5:
+            baixar_pdf("Baixar proposta", f"rel_prop_{proposta_id}", _prop,
+                       legenda="Proposta de serviço, com os itens atuais")
 
 
 def _det_historico(proposta, status, marcas):

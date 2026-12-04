@@ -380,8 +380,9 @@ def gerar_manual_sistema(verificar_auth=True):
     e.append(_draw_integracao())
     secao("Documentos")
     bullet("<b>Baixar proposta em PDF</b>: a proposta para enviar à cliente, com seu logotipo e suas cores.")
-    bullet("Na proposta finalizada: <b>relatório do cliente</b>, <b>relatório interno</b> (margens e custos, só para "
-           "você), <b>relatório de fornecedores</b> e <b>relatório de produtos</b>. Um clique gera e baixa.")
+    bullet("Na proposta finalizada, o botão do topo baixa o <b>relatório da cliente</b>. Em Relatórios PDF ficam também o "
+           "<b>relatório interno</b> (margens e custos, só para você), o de <b>fornecedores</b>, o de <b>produtos</b> e a "
+           "proposta. Um clique gera e baixa.")
     secao("Outras ações")
     bullet("<b>Reabrir proposta</b>: volta para Em execução; os retornos de pós-organização somem até ela ser finalizada de novo.")
     bullet("<b>Duplicar proposta</b>: cria uma nova proposta em aberto a partir de outra. <b>Excluir</b> pede confirmação.")

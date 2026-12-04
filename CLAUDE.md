@@ -118,6 +118,8 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   em Sua hora > Taxas (o campo mostra o valor como aviso). Testes: `tests/test_dias_assistente.py`.
 
 ## Onde paramos (04/12/2026) — LER PRIMEIRO
+- **PDF do topo da proposta concluída (04/12):** em `finalizada`, o botão do topo é "Relatório da cliente" (fechamento); antes baixava a proposta.
+  A proposta continua em Relatórios PDF ("Baixar proposta"). Nas outras situações nada mudou. O app já fazia certo. Teste: `tests/test_pdf_topo_proposta.py`.
 - **Origem do anúncio no login do Google (no ar desde 04/12, 08h55, `ddc11e8`):** `salvar_rascunho` guarda UTMs, tema e `ref` na coluna `origem` de
   `onboarding_rascunhos`; `recuperar_origem` devolve à sessão na volta do Google e no `?onb=`, **antes** do cadastro (dentro de `concluir` é tarde).
   Dentro do Instagram/Facebook (`navegador_interno`, pelo User-Agent) não há botão do Google, só e-mail. Testes: `tests/test_origem_google.py` (258 no total).
