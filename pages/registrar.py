@@ -77,24 +77,28 @@ def show():
             
             # Criar conta com Google — no Firebase, o login com Google cria a
             # conta automaticamente na primeira vez (mesmo fluxo do login).
-            st.markdown("""
-            <div style="display:flex;align-items:center;gap:10px;margin:16px 0 6px;">
-              <div style="flex:1;height:1px;background:#E0DACB"></div>
-              <span style="font-size:0.72rem;color:#6B7C94;letter-spacing:0.1em">OU</span>
-              <div style="flex:1;height:1px;background:#E0DACB"></div>
-            </div>
-            """, unsafe_allow_html=True)
-            try:
-                from utils.google_auth_component import google_login_button
-                google_login_button()
-                st.markdown(
-                    '<p style="text-align:center;color: #6B7C94; font-size: 0.78rem; margin-top: 4px;">'
-                    'Ao continuar com o Google, sua conta é criada automaticamente '
-                    'e você concorda com os termos acima.</p>',
-                    unsafe_allow_html=True
-                )
-            except Exception:
-                pass
+            from utils.google_auth_component import google_login_button, navegador_interno
+            if navegador_interno():   # dentro do Instagram/Facebook o Google costuma recusar o login
+                st.markdown('<p style="text-align:center;color: #6B7C94; font-size: 0.85rem; margin-top: 10px;">'
+                            'Para usar o Google, abra esta página no navegador do celular.</p>', unsafe_allow_html=True)
+            else:
+                st.markdown("""
+                <div style="display:flex;align-items:center;gap:10px;margin:16px 0 6px;">
+                  <div style="flex:1;height:1px;background:#E0DACB"></div>
+                  <span style="font-size:0.72rem;color:#6B7C94;letter-spacing:0.1em">OU</span>
+                  <div style="flex:1;height:1px;background:#E0DACB"></div>
+                </div>
+                """, unsafe_allow_html=True)
+                try:
+                    google_login_button()
+                    st.markdown(
+                        '<p style="text-align:center;color: #6B7C94; font-size: 0.78rem; margin-top: 4px;">'
+                        'Ao continuar com o Google, sua conta é criada automaticamente '
+                        'e você concorda com os termos acima.</p>',
+                        unsafe_allow_html=True
+                    )
+                except Exception:
+                    pass
 
             # Texto centralizado
             st.markdown("""

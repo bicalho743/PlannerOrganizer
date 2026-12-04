@@ -112,7 +112,34 @@ def _engine():
 
 def _tabela(c):
     c.execute(text("CREATE TABLE IF NOT EXISTS onboarding_rascunhos (token TEXT PRIMARY KEY, dados TEXT NOT NULL, "
-                   "criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP, usado_em TIMESTAMP, usuario_id TEXT)"))
+                   "criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP, usado_em TIMESTAMP, usuario_id TEXT, origem TEXT)"))
+    if not c.execute(text("SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding_rascunhos' "
+                          "AND column_name = 'origem' AND table_schema = current_schema()")).first():
+        c.execute(text("ALTER TABLE onboarding_rascunhos ADD COLUMN IF NOT EXISTS origem TEXT"))   # tabela de antes de 04/12/2026
+
+
+def _origem_para_guardar():
+    """De onde a pessoa veio (UTMs, tema e código de afiliada), em JSON; None se a sessão não sabe."""
+    from utils.rastreamento import CAMPOS_ORIGEM, origem_da_visita
+    origem = origem_da_visita()
+    origem.setdefault("ref", st.session_state.get("_ref_afiliada"))
+    origem = {k: str(origem[k])[:60] for k in CAMPOS_ORIGEM if origem.get(k)}
+    return json.dumps(origem, ensure_ascii=False) if origem else None
+
+
+def recuperar_origem(tok):
+    """Devolve à sessão a origem guardada com o rascunho (o login do Google volta numa sessão nova, sem as UTMs).
+    Chamar antes do cadastro: depois de `concluir` o rascunho já está usado. Não troca a origem que a sessão tiver."""
+    if not tok or st.session_state.get("_origem_visita"):
+        return
+    try:
+        with _engine().begin() as c:
+            _tabela(c)
+            r = c.execute(text("SELECT origem FROM onboarding_rascunhos WHERE token = :t AND usado_em IS NULL"), {"t": tok}).first()
+        if r and r[0]:
+            st.session_state["_origem_visita"] = json.loads(r[0])
+    except Exception as e:   # medição não pode atrapalhar o login
+        print(f"[onboarding] origem: {e}", flush=True)
 
 
 def salvar_rascunho(o):
@@ -122,8 +149,10 @@ def salvar_rascunho(o):
     try:
         with _engine().begin() as c:
             _tabela(c)
-            c.execute(text("INSERT INTO onboarding_rascunhos (token, dados) VALUES (:t, :d) "
-                           "ON CONFLICT (token) DO UPDATE SET dados = :d"), {"t": tok, "d": dados})
+            # a origem fica fora de `dados` (não vai para a proposta nem para o perfil) e a primeira vale
+            c.execute(text("INSERT INTO onboarding_rascunhos (token, dados, origem) VALUES (:t, :d, :o) ON CONFLICT (token) "
+                           "DO UPDATE SET dados = :d, origem = COALESCE(onboarding_rascunhos.origem, :o)"),
+                      {"t": tok, "d": dados, "o": _origem_para_guardar()})
     except Exception as e:
         print(f"[onboarding] rascunho: {e}", flush=True)
     st.session_state["_ob_token"] = tok
@@ -760,12 +789,16 @@ def _tela_conta(o):
                 'computador.</p>', unsafe_allow_html=True)
     if not o.get("token"):
         salvar_rascunho(o)
-    try:
-        from utils.google_auth_component import google_login_button
-        google_login_button(rascunho=o["token"])
-    except Exception as e:
-        print(f"[onboarding] google: {e}", flush=True)
-    st.markdown('<div class="ob-pequeno" style="margin:6px 0">ou com e-mail</div>', unsafe_allow_html=True)
+    from utils.google_auth_component import google_login_button, navegador_interno
+    if navegador_interno():
+        st.markdown('<div class="ob-pequeno" style="margin:6px 0">Crie sua conta com e-mail. Para usar o Google, abra esta página '
+                    'no navegador do celular.</div>', unsafe_allow_html=True)
+    else:
+        try:
+            google_login_button(rascunho=o["token"])
+        except Exception as e:
+            print(f"[onboarding] google: {e}", flush=True)
+        st.markdown('<div class="ob-pequeno" style="margin:6px 0">ou com e-mail</div>', unsafe_allow_html=True)
     with st.form("ob_conta"):
         email = st.text_input("E-mail", value=o.get("email") or "")
         senha = st.text_input("Senha (mínimo 6 caracteres)", type="password")

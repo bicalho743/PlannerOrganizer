@@ -16,6 +16,15 @@ def _get_base_url():
     return f"https://{replit_domain}"
 
 
+def navegador_interno():
+    """Página aberta dentro do Instagram ou do Facebook, onde o Google costuma recusar o login."""
+    try:
+        ua = next((v for k, v in st.context.headers.items() if k.lower() == "user-agent"), "") or ""
+    except Exception:
+        return False
+    return any(marca in ua.lower() for marca in ("instagram", "fban", "fbav", "fb_iab"))
+
+
 def _get_firebase_api_key():
     key = os.getenv("FIREBASE_API_KEY", "")
     if not key:
@@ -102,6 +111,8 @@ def handle_google_callback():
 
     if "__ONB__" in state:  # rascunho do onboarding sem conta: grava na conta depois do login
         st.session_state["_ob_token_google"] = state.split("__ONB__", 1)[1].split("__SID__")[0]
+        from utils.onboarding_novo import recuperar_origem
+        recuperar_origem(st.session_state["_ob_token_google"])   # campanha do anúncio e afiliada, antes do cadastro
     session_id = ""
     if "__SID__" in state:
         session_id = state.split("__SID__")[-1]

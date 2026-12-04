@@ -312,6 +312,7 @@ if not st.session_state.authenticated and not st.session_state.get("_onb_aberto"
     from utils import onboarding_novo
     onboarding_novo.abrir()
     _tok_url = st.query_params.get("onb")
+    onboarding_novo.recuperar_origem(_tok_url)
     if _tok_url and not st.session_state.get("_ob", {}).get("token"):
         _rasc = onboarding_novo.carregar_rascunho(_tok_url)
         if _rasc:
@@ -543,19 +544,23 @@ if not st.session_state.authenticated:
       </div>
     """, unsafe_allow_html=True)
 
-    # Título do card
-    st.markdown("""
+    # Título do card (dentro do Instagram/Facebook o Google costuma recusar o login: só e-mail)
+    from utils.google_auth_component import google_login_button, navegador_interno
+    _interno = navegador_interno()
+    _sub_login = ("Entre com e-mail e senha. Se você usa o Google, abra esta página no navegador do celular."
+                  if _interno else "Escolha como entrar na sua conta")
+    st.markdown(f"""
       <p class="login-card-title">Bem-vinda de volta ✦</p>
-      <p class="login-card-sub">Escolha como entrar na sua conta</p>
+      <p class="login-card-sub">{_sub_login}</p>
     """, unsafe_allow_html=True)
 
     # Opções de entrada: Google ou e-mail (o formulário abre ao escolher e-mail)
-    try:
-        from utils.google_auth_component import google_login_button
-        google_login_button()
-    except Exception:
-        pass
-    _com_email = st.session_state.get("_login_email") or st.query_params.get("email")
+    if not _interno:
+        try:
+            google_login_button()
+        except Exception:
+            pass
+    _com_email = _interno or st.session_state.get("_login_email") or st.query_params.get("email")
     if not _com_email:
         if st.button("Entrar com e-mail", key="btn_login_email", icon=":material/mail:", use_container_width=True):
             st.session_state["_login_email"] = True
