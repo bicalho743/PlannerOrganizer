@@ -361,6 +361,7 @@ def gerar_pdf_proposta(dados, output_path, perfil=None):
         pct = f" ({sinal / total * 100:.0f}%)" if total else ""
         linhas.append(("Sinal já pago" + pct if pago else "Sinal na aprovação" + pct, brl(sinal)))
         linhas.append(("Saldo a pagar" if pago else "Restante, no último dia", brl(max(total - sinal, 0))))
+    doc.falta((len(linhas) * 6 + 16) * mm + 14 * mm)   # título e quadro na mesma página: o título não fica sozinho no fim
     doc.secao("Investimento")
     doc.caixa_total(linhas, "Total", brl(total))
     cond = dados.get("condicoes")
