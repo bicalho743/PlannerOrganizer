@@ -75,6 +75,15 @@ def _num(v):
 
 # ───────────────────────────── página ─────────────────────────────
 
+def eh_subtitulo(txt):
+    """Linha curta toda em maiúsculas ("1. PRÉ-MUDANÇA") ou terminada em ":" ("Ambientes contemplados:"). Valores (R$) nunca."""
+    t = str(txt or "").strip()
+    if not t or len(t) > 70 or "R$" in t:
+        return False
+    letras = [c for c in t if c.isalpha()]
+    return t.endswith(":") or (len(letras) >= 4 and all(c.isupper() for c in letras))
+
+
 class Doc:
     """Uma folha A4 com a marca: topo, títulos, cartões, tabelas, caixas e rodapé, quebrando página quando
     precisa (o topo se repete em versão curta nas páginas seguintes)."""
@@ -199,11 +208,22 @@ class Doc:
             x += w + 2.5 * mm
         self.y -= h + 4 * mm
 
-    def marcadores(self, linhas, tam=9.5, junto=False):
+    def marcadores(self, linhas, tam=9.5, junto=False, titulos=False):
+        """Lista com marcador. titulos=True: linha toda em maiúsculas ou terminada em ":" sai como subtítulo
+        (negrito, sem marcador), como "1. PRÉ-MUDANÇA" ou "Ambientes contemplados:"."""
         if junto:
             n = sum(len(simpleSplit(_seguro(i), "Helvetica", tam, CW - 5 * mm)) for i in linhas)
             self.falta(n * 4.4 * mm + len(linhas) * 0.8 * mm)
         for item in linhas:
+            if titulos and eh_subtitulo(item):
+                partes = simpleSplit(_seguro(item), "Helvetica-Bold", tam, CW)
+                self.falta(len(partes) * 4.4 * mm + 6 * mm)   # subtítulo não fica sozinho no fim da página
+                self.y -= 1.5 * mm
+                for ln in partes:
+                    self.c.setFillColor(TX); self.c.setFont("Helvetica-Bold", tam); self.c.drawString(M, self.y, ln)
+                    self.y -= 4.4 * mm
+                self.y -= 0.8 * mm
+                continue
             partes = simpleSplit(_seguro(item), "Helvetica", tam, CW - 5 * mm)
             self.falta(len(partes) * 4.4 * mm + 1 * mm)
             self.c.setFillColor(self.cor); self.c.circle(M + 1.2 * mm, self.y + 1.2 * mm, 0.8 * mm, fill=1, stroke=0)

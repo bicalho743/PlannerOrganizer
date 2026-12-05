@@ -336,7 +336,7 @@ def gerar_pdf_proposta(dados, output_path, perfil=None):
         linhas = limpar_texto(dados.get("descricao"))
         if linhas:
             doc.secao("Descrição do serviço")
-            doc.marcadores(linhas, 10)
+            doc.marcadores(linhas, 10, titulos=True)
     itens = dados.get("itens") or []
     tabela, servico, produtos = [], 0.0, 0.0
     for i, (nome, detalhe, valor) in enumerate(itens):
@@ -370,6 +370,6 @@ def gerar_pdf_proposta(dados, output_path, perfil=None):
     if cond:   # lista vazia: a pessoa apagou as condições no perfil, o bloco não sai
         doc.falta(11 * mm + len(cond) * 5.2 * mm)
         doc.secao("Condições")
-        doc.marcadores(cond, junto=True)
+        doc.marcadores(cond, junto=True, titulos=True)
     doc.salvar("Aprovar pelo WhatsApp", f"Olá! Quero aprovar a proposta Nº {dados.get('numero', '')}.")
     return output_path

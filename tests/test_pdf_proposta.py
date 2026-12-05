@@ -28,6 +28,14 @@ def test_telefone_e_link():
     assert pp.condicoes("") == [] and pp.condicoes("  \n ") == []   # apagou: sem condições
 
 
+def test_subtitulos():
+    from utils.pdf_docs import eh_subtitulo
+    for t in ("1. PRÉ-MUDANÇA – RESIDÊNCIA ATUAL", "Ambientes contemplados:", "SERVIÇOS NÃO INCLUSOS"):
+        assert eh_subtitulo(t), t
+    for t in ("Cozinha (2)", "Valor por hora: R$ 80,00.", "Prazo: 2 dias (8 horas por dia).", "PIX", "", "TOTAL: R$ 4.480,00"):
+        assert not eh_subtitulo(t), t
+
+
 def test_pdf_sem_condicoes(tmp_path):
     base = {"numero": 1, "cliente": "Juliana", "tipo": "Organização", "descricao": "Cozinha", "itens": [("Serviço", "", 900)], "total": 900, "sinal": 0}
     for cond in ([], None, ["Só Pix"]):
