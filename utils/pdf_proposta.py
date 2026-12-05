@@ -62,11 +62,15 @@ def link_whatsapp(t, texto):
 
 
 def condicoes(texto):
-    """Lista de condições: o texto do perfil (uma por linha, sem a numeração) ou o padrão."""
+    """Lista de condições do perfil (uma por linha, sem a numeração).
+    None = a pessoa nunca mexeu no campo: usa o padrão (o app já mostra esse texto no campo, para ela ver e editar).
+    Texto vazio = ela apagou: o PDF sai sem o bloco "Condições"."""
+    if texto is None:
+        return CONDICOES_PADRAO
     linhas = [re.sub(r"^\s*(\d+[.)-]|[-•*])\s*", "", x).strip() for x in str(texto or "").splitlines()]
     linhas = [x for x in linhas if x]
     antigo = any("Não incluido produtos" in x or "Pagamento sinal, na reserva" in x for x in linhas)
-    return CONDICOES_PADRAO if (not linhas or antigo) else linhas
+    return CONDICOES_PADRAO if antigo else linhas
 
 
 def _data(v):
@@ -263,8 +267,13 @@ def _investimento(pg, dados):
 
 
 def _condicoes(pg, dados):
+    cond = dados.get("condicoes")
+    if cond is None:
+        cond = CONDICOES_PADRAO
+    if not cond:
+        return
     pg.titulo_secao("Condições")
-    for item in dados.get("condicoes") or CONDICOES_PADRAO:
+    for item in cond:
         linhas = simpleSplit(item, "Helvetica", 9.5, CW - 5 * mm)
         pg.falta(len(linhas) * 4.4 * mm + 1 * mm)
         pg.c.setFillColor(pg.cor); pg.c.circle(M + 1.2 * mm, pg.y + 1.2 * mm, 0.8 * mm, fill=1, stroke=0)
@@ -354,9 +363,12 @@ def gerar_pdf_proposta(dados, output_path, perfil=None):
         linhas.append(("Saldo a pagar" if pago else "Restante, no último dia", brl(max(total - sinal, 0))))
     doc.secao("Investimento")
     doc.caixa_total(linhas, "Total", brl(total))
-    cond = dados.get("condicoes") or CONDICOES_PADRAO
-    doc.falta(11 * mm + len(cond) * 5.2 * mm)
-    doc.secao("Condições")
-    doc.marcadores(cond, junto=True)
+    cond = dados.get("condicoes")
+    if cond is None:
+        cond = CONDICOES_PADRAO
+    if cond:   # lista vazia: a pessoa apagou as condições no perfil, o bloco não sai
+        doc.falta(11 * mm + len(cond) * 5.2 * mm)
+        doc.secao("Condições")
+        doc.marcadores(cond, junto=True)
     doc.salvar("Aprovar pelo WhatsApp", f"Olá! Quero aprovar a proposta Nº {dados.get('numero', '')}.")
     return output_path

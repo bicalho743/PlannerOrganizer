@@ -552,10 +552,12 @@ def gerar_pdf_cliente_proposta(db, proposta_id, custom_filename=None, tipo_docum
             periodo_str = di or df_ or ''
 
         observacoes_perfil = ''
+        observacoes_cru = None   # None = nunca mexeu (condições padrão); '' = apagou (sem condições)
         try:
             perfil = db.get_perfil_usuario()
             if perfil:
-                observacoes_perfil = (perfil.get('observacoes_relatorio') or '').strip()
+                observacoes_cru = perfil.get('observacoes_relatorio')
+                observacoes_perfil = (observacoes_cru or '').strip()
         except Exception as e:
             print(f"DEBUG HELPER: erro ao buscar observacoes do perfil: {e}")
         if not observacoes_perfil:
@@ -600,7 +602,7 @@ def gerar_pdf_cliente_proposta(db, proposta_id, custom_filename=None, tipo_docum
                 'total': total_geral,
                 'sinal': float(proposta.get('sinal', 0) or 0),
                 'sinal_pago': _st in ('aprovada', 'em_execucao', 'em execução', 'finalizada', 'concluida'),
-                'condicoes': condicoes(observacoes_perfil),
+                'condicoes': condicoes(observacoes_cru),
                 'equipe': (lambda m: f"você + {m.group(1)} assistente{'s' if m.group(1) != '1' else ''}" if m else '')(
                     re.search(r"com (\d+) assistente", str(proposta.get('descricao', '')))),
             }, filename)

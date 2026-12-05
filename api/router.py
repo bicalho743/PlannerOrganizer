@@ -942,6 +942,10 @@ async def get_perfil(uid: str = Depends(verify_firebase_token)):
                 if hasattr(perfil, 'to_dict'):
                     perfil = perfil.to_dict()
                 if isinstance(perfil, dict):
+                    # Nunca mexeu nas condições: o campo já vem com o texto padrão, para ela ver o que sai no PDF e poder apagar.
+                    if perfil.get("observacoes_relatorio") is None:
+                        from utils.pdf_proposta import CONDICOES_PADRAO
+                        perfil["observacoes_relatorio"] = "\n".join(CONDICOES_PADRAO)
                     from utils.trial import trial_expirado, dias_restantes_trial, is_pro
                     _dias = _dias_trial_da_conta(uid)
                     perfil["modo_consulta"] = trial_expirado(perfil, _dias)

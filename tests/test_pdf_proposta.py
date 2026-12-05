@@ -24,6 +24,16 @@ def test_telefone_e_link():
     assert pp.link_whatsapp("(31) 99988-7766", "oi").startswith("https://wa.me/5531999887766")
     assert pp.condicoes("1. Pagamento sinal, na reserva da data, via PIX\n2. x") == pp.CONDICOES_PADRAO
     assert pp.condicoes("Pix na aprovação\n- Sem reembolso") == ["Pix na aprovação", "Sem reembolso"]
+    assert pp.condicoes(None) == pp.CONDICOES_PADRAO   # nunca mexeu
+    assert pp.condicoes("") == [] and pp.condicoes("  \n ") == []   # apagou: sem condições
+
+
+def test_pdf_sem_condicoes(tmp_path):
+    base = {"numero": 1, "cliente": "Juliana", "tipo": "Organização", "descricao": "Cozinha", "itens": [("Serviço", "", 900)], "total": 900, "sinal": 0}
+    for cond in ([], None, ["Só Pix"]):
+        arq = tmp_path / f"c{len(cond or [])}{cond is None}.pdf"
+        pp.gerar_pdf_proposta({**base, "condicoes": cond}, str(arq), perfil={"empresa": "Ana"})
+        assert os.path.getsize(arq) > 1500
 
 
 def test_gera_pdf_em_qualquer_cor(tmp_path):

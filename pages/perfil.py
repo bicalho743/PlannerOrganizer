@@ -126,7 +126,7 @@ def _pdf_exemplo(perfil):
         "subtitulo": "Organização dos ambientes da casa", "prazo": "2 dias", "inicio": "", "data": hoje(),
         "descricao": "Organização de Cozinha, Closet / guarda-roupa (2). Prazo estimado: 2 dia(s), com 1 assistente.",
         "itens": [], "total": 2500.0, "sinal": 500.0, "sinal_pago": False,
-        "condicoes": condicoes(perfil.get("observacoes_relatorio") or OBSERVACOES_PADRAO),
+        "condicoes": condicoes(perfil.get("observacoes_relatorio")),
         "equipe": "você + 1 assistente",
     }
     with tempfile.NamedTemporaryFile(suffix=".pdf") as tmp:

@@ -315,6 +315,18 @@ class Database:
                 tarefas_unicas(engine)
             except Exception as e:
                 print(f"[migração] renumeração única: {e}", flush=True)
+        try:   # 05/12/2026, uma vez só: condições vazias viram "nunca mexeu" (NULL, condições padrão).
+            # Dali em diante, vazio quer dizer que a pessoa apagou de propósito e o PDF sai sem o bloco.
+            from sqlalchemy import text as _sa_text
+            with engine.begin() as conn:
+                conn.execute(_sa_text("CREATE TABLE IF NOT EXISTS tarefas_unicas (nome TEXT PRIMARY KEY, "
+                                      "feita_em TIMESTAMP DEFAULT now())"))
+                if conn.execute(_sa_text("INSERT INTO tarefas_unicas (nome) VALUES ('condicoes_vazias_nulas') "
+                                         "ON CONFLICT DO NOTHING RETURNING nome")).first() is not None:
+                    conn.execute(_sa_text("UPDATE perfis SET observacoes_relatorio = NULL "
+                                          "WHERE trim(coalesce(observacoes_relatorio, '')) = ''"))
+        except Exception as e:
+            print(f"[migração] condições vazias: {e}", flush=True)
         try:   # número das vendas por conta, em transação própria
             from utils.numero_venda import preparar as _preparar_numero_venda
             _preparar_numero_venda(engine)
@@ -618,7 +630,7 @@ class Database:
                         mensagem_padrao=dados_perfil.get('mensagem_padrao', ''),
                         cor_principal=dados_perfil.get('cor_principal', ''),
                         cor_secundaria=dados_perfil.get('cor_secundaria', ''),
-                        observacoes_relatorio=dados_perfil.get('observacoes_relatorio', ''),
+                        observacoes_relatorio=dados_perfil.get('observacoes_relatorio'),   # None = condições padrão
                         logo=dados_perfil.get('logo'),
                         cnpj=dados_perfil.get('cnpj', ''),
                         ultimo_login=datetime.now()

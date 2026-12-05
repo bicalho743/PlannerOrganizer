@@ -611,7 +611,7 @@ def proposta_de_dados_antigos(dados, caminho, perfil=None):
             if nome.startswith("Personal Organizer - "):
                 nome = f"Serviço de {str(tipo).lower()}"
             itens.append((nome, "", _num(it[1] if len(it) > 1 else 0)))
-    obs = (dados.get("observacoes") or (perfil or {}).get("observacoes_relatorio") or "").strip()
+    obs = dados.get("observacoes") or (perfil or {}).get("observacoes_relatorio")   # None = padrão; "" = sem condições
     return gerar_pdf_proposta({
         "numero": dados.get("proposta_id", ""), "cliente": dados.get("cliente", ""), "tipo": tipo,
         "data": dados.get("data"), "descricao": dados.get("descricao", ""), "itens": itens,

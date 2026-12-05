@@ -297,7 +297,7 @@ def previa_png(o, largura=900):
     dados = {"numero": 1, "cliente": (o.get("cliente") or "").strip() or CLIENTE_EXEMPLO, "tipo": tipo,
              "subtitulo": subs.get(tipo, ""), "prazo": f"{dias} dia{'s' if dias > 1 else ''}", "inicio": "",
              "data": hoje(), "descricao": descricao(o), "itens": [(f"Serviço de {tipo.lower()}", "", v)], "total": v,
-             "sinal": round(v * int(o.get("sinal_pct") or 0) / 100, 2), "sinal_pago": False, "condicoes": condicoes(""),
+             "sinal": round(v * int(o.get("sinal_pct") or 0) / 100, 2), "sinal_pago": False, "condicoes": condicoes(None),
              "equipe": f"você + {n} assistente{'s' if n > 1 else ''}" if n else ""}
     perfil = {"empresa": (o.get("empresa") or o.get("nome") or "Seu negócio").strip(), "nome": (o.get("nome") or "").strip(),
               "cor_principal": CORES.get(o.get("cor"), "#2F7D57"), "telefone": (o.get("whatsapp") or "").strip(), "email": ""}
