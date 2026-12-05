@@ -34,7 +34,8 @@ unidecode>=1.3.8
 schedule>=1.2.2
 requests
 streamlit-extras
-fastapi
+fastapi==0.165.1  # versão testada
+opentelemetry-api==1.45.3  # a 1.46.0 quebra o FastAPI 0.165.1: em 04/12/2026 a API inteira deu erro 500
 uvicorn
 pytest
 httpx  # usado pelo TestClient do FastAPI nos testes
