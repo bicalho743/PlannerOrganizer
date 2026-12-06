@@ -2853,6 +2853,36 @@ async def admin_funil(request: Request, dias: int = 30):
     return JSONResponse(content=corpo)
 
 
+# ── Contatos para a Clara (Garimpo): quem deixou o WhatsApp no cadastro (utils/contatos_clara.py) ──
+_CLARA_CHAMADAS: dict = {}
+
+
+@api.get("/admin/contatos-clara")
+async def admin_contatos_clara(request: Request, dias: int = 30):
+    """Só leitura. Cabeçalho X-Clara-Chave = variável CLARA_CONTATOS_CHAVE."""
+    import hmac, hashlib, time as _t
+    chave_ok = os.environ.get("CLARA_CONTATOS_CHAVE", "")
+    if not chave_ok:
+        raise HTTPException(status_code=503, detail="Contatos da Clara não configurados.")
+    enviada = request.headers.get("x-clara-chave", "")
+    if not enviada or not hmac.compare_digest(enviada.encode(), chave_ok.encode()):
+        raise HTTPException(status_code=401, detail="Chave inválida.")
+    if dias < 1 or dias > 60:
+        raise HTTPException(status_code=422, detail="dias precisa ficar entre 1 e 60.")
+    agora = _t.time()
+    marca = hashlib.sha256(enviada.encode()).hexdigest()[:16]
+    janela = [t for t in _CLARA_CHAMADAS.get(marca, []) if agora - t < 3600]
+    if len(janela) >= 30:
+        raise HTTPException(status_code=429, detail="Limite de 30 chamadas por hora.")
+    _CLARA_CHAMADAS[marca] = janela + [agora]
+    from utils import contatos_clara
+    from utils.database import engine as _engine
+    from utils.visual import hoje as _hoje
+    from datetime import timedelta as _td
+    linhas = contatos_clara.carregar(_engine, _hoje() - _td(days=dias))
+    return JSONResponse(content={"contatos": contatos_clara.montar(linhas, os.environ.get("PLANNER_FUNIL_EXCLUIR", "").split(","))})
+
+
 # ── Nova proposta em passos (app): a mesma conta do site (utils/orcamento_app.py) ──
 @api.get("/orcamento/opcoes")
 async def orcamento_opcoes(uid: str = Depends(verify_firebase_token)):

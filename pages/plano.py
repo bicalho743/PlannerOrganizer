@@ -175,6 +175,12 @@ def _tela_teste(uid, email, engine):
             try:
                 with st.spinner("Abrindo o pagamento seguro…"):
                     url = checkout_teste.criar(link, uid, email, dias, STRIPE_PORTAL_RETURN_URL)
+                try:   # abriu o pagamento: se não terminar, a Clara pergunta se ficou alguma dúvida (utils/contatos_clara.py)
+                    from utils import funil as _fc
+                    from utils.database import engine as _eng_c
+                    _fc.registrar(_eng_c, uid, "checkout_aberto", "site")
+                except Exception:
+                    pass
                 _ir_para(url)
             except Exception as e:
                 print(f"[checkout teste] {uid}: {e}", flush=True)

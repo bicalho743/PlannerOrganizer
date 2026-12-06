@@ -19,7 +19,9 @@ EVENTOS = ("conta_criada", "primeiro_pdf", "planos_vistos", "boas_vindas", "boas
            # desde 30/11/2026 (funil do OpenBot): 1ª precificação salva, 1ª assinatura (canal = plano) e 1º estorno
            "primeira_precificacao", "assinou", "estornou",
            # desde 03/12/2026: começou os 7 dias com cartão no site; e o que já foi avisado à Meta (utils/rastreamento.py)
-           "teste_cartao", "meta_teste", "meta_compra")
+           "teste_cartao", "meta_teste", "meta_compra",
+           # desde 06/12/2026: abriu o pagamento do teste com cartão (para a Clara lembrar quem não terminou)
+           "checkout_aberto")
 
 ETAPAS = [
     ("cadastro", "Criou a conta"),
