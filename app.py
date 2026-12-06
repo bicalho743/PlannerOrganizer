@@ -43,6 +43,10 @@ if "show_enviar_manual" not in st.session_state:
 if "show_debug_propostas_finalizadas" not in st.session_state:
     st.session_state.show_debug_propostas_finalizadas = False
 
+# Título "Planner Organiza" e noindex no HTML que o Google lê (antes aparecia "Streamlit" na busca)
+from utils.index_streamlit import ajustar_index_streamlit
+ajustar_index_streamlit()
+
 st.set_page_config(
     
     page_title="Planner Organiza | Sistema para Personal Organizers",

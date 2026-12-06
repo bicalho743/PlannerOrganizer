@@ -118,6 +118,9 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   em Sua hora > Taxas (o campo mostra o valor como aviso). Testes: `tests/test_dias_assistente.py`.
 
 ## Onde paramos (04/12/2026) — LER PRIMEIRO
+- **HTML do Streamlit para o Google (06/12):** `utils/index_streamlit.py`, chamado no `app.py` antes do `set_page_config`, reescreve
+  `streamlit/static/index.html` uma vez por processo: título "Planner Organiza · Entrar", descrição, `noindex` (a busca pela marca deve cair na
+  landing) e aviso de JavaScript em português. Antes o Google mostrava "Streamlit". Testes: `tests/test_index_streamlit.py`.
 - **PDF do topo da proposta concluída (04/12):** em `finalizada`, o botão do topo é "Relatório da cliente" (fechamento); antes baixava a proposta.
   A proposta continua em Relatórios PDF ("Baixar proposta"). Nas outras situações nada mudou. O app já fazia certo. Teste: `tests/test_pdf_topo_proposta.py`.
 - **Origem do anúncio no login do Google (no ar desde 04/12, 08h55, `ddc11e8`):** `salvar_rascunho` guarda UTMs, tema e `ref` na coluna `origem` de
