@@ -123,6 +123,9 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
 - Quem chama é a função `crm-cadastros` do CRM (repo Candeia_Tec) a cada 15 min, para os cadastros aparecerem em Hub → Leads.
 
 ## Onde paramos (04/12/2026) — LER PRIMEIRO
+- **PDF da proposta (publicado em 07/12, `0c9819b`):** embaixo do botão "Aprovar pelo WhatsApp" sai "Não abriu? Chame no WhatsApp (número)"
+  (`Doc.rodape` em `utils/pdf_docs.py`). O Adobe no Android abre o link `wa.me` no navegador dele e não chega no WhatsApp; `whatsapp://`
+  e `intent://` também não funcionam lá (testado pela dona). O link do botão está certo; a linha é só a saída para quem não consegue.
 - **Relatório de teste de 07/12 (publicado em 07/12):** agenda no Plano Grátis abre o convite do Pro no toque em "Novo compromisso"
   (o bloqueio de plano nunca mais sai como "erro de banco": `database.py` sobe `ContaSomenteLeitura`, `app.py` engole); DAS vencido antes
   do cadastro fica `antes` (não atrasado) em `das_do_ano(..., desde=)` — só no site, a API `/impostos` não mudou; sinal das boas-vindas
