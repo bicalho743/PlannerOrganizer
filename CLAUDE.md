@@ -123,6 +123,7 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
 - Quem chama é a função `crm-cadastros` do CRM (repo Candeia_Tec) a cada 15 min, para os cadastros aparecerem em Hub → Leads.
 
 ## Onde paramos (04/12/2026) — LER PRIMEIRO
+- **Contas fora do funil (07/12):** a dona mandou a lista de e-mails de teste/da casa e ela foi gravada na `PLANNER_FUNIL_EXCLUIR` da API (substituiu o valor anterior, que não dava para ler). Vale para o funil, os cadastros do CRM e os contatos da Clara. Para incluir mais: editar a variável no Render (e-mails separados por vírgula), nunca no código.
 - **E-mail de boas-vindas pelo app (07/12):** a API (plannerorganiza-api) estava com uma `BREVO_API_KEY` que não existe mais (erro 401 "Key not found"); só o site enviava. A dona colou na API a mesma chave do site em 07/12 e o envio voltou. A conta do app que ficou sem e-mail recebeu pelo Shell da API: `python -c "from utils import boas_vindas as b; print(b._enviar(EMAIL, NOME))"`. Remetente: contato@plannerorganiza.com.br (verificado na Brevo).
 - **HTML do Streamlit para o Google (06/12):** `utils/index_streamlit.py`, chamado no `app.py` antes do `set_page_config`, reescreve
   `streamlit/static/index.html` uma vez por processo: título "Planner Organiza · Entrar", descrição, `noindex` (a busca pela marca deve cair na
