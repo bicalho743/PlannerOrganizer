@@ -123,6 +123,16 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
 - Quem chama é a função `crm-cadastros` do CRM (repo Candeia_Tec) a cada 15 min, para os cadastros aparecerem em Hub → Leads.
 
 ## Onde paramos (04/12/2026) — LER PRIMEIRO
+- **Relatório de teste de 07/12 (publicado em 07/12):** agenda no Plano Grátis abre o convite do Pro no toque em "Novo compromisso"
+  (o bloqueio de plano nunca mais sai como "erro de banco": `database.py` sobe `ContaSomenteLeitura`, `app.py` engole); DAS vencido antes
+  do cadastro fica `antes` (não atrasado) em `das_do_ano(..., desde=)` — só no site, a API `/impostos` não mudou; sinal das boas-vindas
+  vai para a Precificação; "calcular meu preço" feito quando há precificação salva; "Baixar manual (PDF)". Ficaram de fora: diária
+  563×564, prévia R$ 2.070, colar texto no nome. A conta de teste teste.puto@example.com segue criada (apagar só com o sim da dona).
+- **Lentidão (07/12):** menu e "+" usam `on_click` (antes cada clique montava o site 2 vezes); CSS de `data-stale` mostra "Carregando…"
+  após 0,4 s; cada execução grava `[tempo] <tela> total=… menu=… pagina=…` no registro do Render. Próximo passo: ler esses tempos
+  e decidir entre guardar consultas repetidas ou plano maior no Render (hoje Starter, 0,5 CPU / 512 MB).
+- **Funil x Plano Grátis:** `teste_terminado_sem_assinar` inclui quem está no Plano Grátis e nunca pôs o cartão (não é teste que acabou).
+  Em 07/12: 22 contas novas (desde 05/12) na regra do cartão, 15 viram planos, 1 abriu o checkout, 0 assinaram.
 - **Contas fora do funil (07/12):** a dona mandou a lista de e-mails de teste/da casa e ela foi gravada na `PLANNER_FUNIL_EXCLUIR` da API (substituiu o valor anterior, que não dava para ler). Vale para o funil, os cadastros do CRM e os contatos da Clara. Para incluir mais: editar a variável no Render (e-mails separados por vírgula), nunca no código.
 - **E-mail de boas-vindas pelo app (07/12):** a API (plannerorganiza-api) estava com uma `BREVO_API_KEY` que não existe mais (erro 401 "Key not found"); só o site enviava. A dona colou na API a mesma chave do site em 07/12 e o envio voltou. A conta do app que ficou sem e-mail recebeu pelo Shell da API: `python -c "from utils import boas_vindas as b; print(b._enviar(EMAIL, NOME))"`. Remetente: contato@plannerorganiza.com.br (verificado na Brevo).
 - **HTML do Streamlit para o Google (06/12):** `utils/index_streamlit.py`, chamado no `app.py` antes do `set_page_config`, reescreve
