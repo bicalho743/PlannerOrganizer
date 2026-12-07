@@ -117,6 +117,11 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   a assistente recebe só N dias × horas_dia; as horas que sobram ficam com a organizer. O valor da hora continua só
   em Sua hora > Taxas (o campo mostra o valor como aviso). Testes: `tests/test_dias_assistente.py`.
 
+## Cadastros no Candeia CRM (07/12/2026, sessão 00)
+- Rota só leitura `GET /admin/cadastros?dias=N` (`utils/cadastros_crm.py`), cabeçalho `X-Funil-Chave` (mesma `PLANNER_FUNIL_CHAVE`).
+  Sai nome, e-mail, telefone, WhatsApp aceito, canal, UTM e plano das contas novas, sem admin nem `PLANNER_FUNIL_EXCLUIR`.
+- Quem chama é a função `crm-cadastros` do CRM (repo Candeia_Tec) a cada 15 min, para os cadastros aparecerem em Hub → Leads.
+
 ## Onde paramos (04/12/2026) — LER PRIMEIRO
 - **E-mail de boas-vindas pelo app (07/12):** a API (plannerorganiza-api) estava com uma `BREVO_API_KEY` que não existe mais (erro 401 "Key not found"); só o site enviava. A dona colou na API a mesma chave do site em 07/12 e o envio voltou. A conta do app que ficou sem e-mail recebeu pelo Shell da API: `python -c "from utils import boas_vindas as b; print(b._enviar(EMAIL, NOME))"`. Remetente: contato@plannerorganiza.com.br (verificado na Brevo).
 - **HTML do Streamlit para o Google (06/12):** `utils/index_streamlit.py`, chamado no `app.py` antes do `set_page_config`, reescreve

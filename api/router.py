@@ -2857,6 +2857,35 @@ async def admin_funil(request: Request, dias: int = 30):
 _CLARA_CHAMADAS: dict = {}
 
 
+_CADASTROS_CHAMADAS: dict = {}
+
+
+@api.get("/admin/cadastros")
+async def admin_cadastros(request: Request, dias: int = 3):
+    """Só leitura: cadastros novos para o Candeia CRM. Cabeçalho X-Funil-Chave = PLANNER_FUNIL_CHAVE."""
+    import hmac, hashlib, time as _t
+    chave_ok = os.environ.get("PLANNER_FUNIL_CHAVE", "")
+    if not chave_ok:
+        raise HTTPException(status_code=503, detail="Funil não configurado.")
+    enviada = request.headers.get("x-funil-chave", "")
+    if not enviada or not hmac.compare_digest(enviada.encode(), chave_ok.encode()):
+        raise HTTPException(status_code=401, detail="Chave inválida.")
+    if dias < 1 or dias > 60:
+        raise HTTPException(status_code=422, detail="dias precisa ficar entre 1 e 60.")
+    agora = _t.time()
+    marca = hashlib.sha256(enviada.encode()).hexdigest()[:16]
+    janela = [t for t in _CADASTROS_CHAMADAS.get(marca, []) if agora - t < 3600]
+    if len(janela) >= 20:
+        raise HTTPException(status_code=429, detail="Limite de 20 chamadas por hora.")
+    _CADASTROS_CHAMADAS[marca] = janela + [agora]
+    from utils import cadastros_crm
+    from utils.database import engine as _engine
+    from utils.visual import hoje as _hoje
+    from datetime import timedelta as _td
+    linhas = cadastros_crm.carregar(_engine, _hoje() - _td(days=dias))
+    return JSONResponse(content={"cadastros": cadastros_crm.montar(linhas, os.environ.get("PLANNER_FUNIL_EXCLUIR", "").split(","))})
+
+
 @api.get("/admin/contatos-clara")
 async def admin_contatos_clara(request: Request, dias: int = 30):
     """Só leitura. Cabeçalho X-Clara-Chave = variável CLARA_CONTATOS_CHAVE."""
