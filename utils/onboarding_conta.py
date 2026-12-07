@@ -107,6 +107,8 @@ def parametros(o):
     p["custo_impostos_fixos"] = pr.PADROES["custo_impostos_fixos"] if o["formal"] == "mei" else 0.0
     if o.get("assist_hora"):
         p["valor_hora_assistente"] = float(o["assist_hora"])
+    if o.get("sinal_pct") is not None:   # o sinal escolhido nas boas-vindas vale também na Precificação e nas próximas propostas
+        p["sinal_pct"] = float(o["sinal_pct"])
     h = hora_dela(o)
     if h:
         # o preço dela manda: a renda do mês é a que faz a "hora sugerida" da Precificação ser exatamente a hora dela

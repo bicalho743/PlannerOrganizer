@@ -441,7 +441,7 @@ def _t_nome(o):
     t, esp = _texto(o, "nome", "Seu nome", "Ana")
     esp.markdown('<div class="ob-balao">Em 3 minutos a sua primeira proposta fica pronta, com o preço calculado.</div>', unsafe_allow_html=True)
     if t == "":
-        st.error("Conta pra gente como quer ser chamada.")
+        esp.error("Escreva como quer ser chamada para continuar.")   # dentro do formulário, logo acima do botão
     elif t:
         o["nome"] = t[:80]
         _seguir(o)
@@ -720,7 +720,8 @@ def _t_whatsapp(o):
     _titulo("Último passo", "Qual é o", "seu WhatsApp?")
     cor = CORES.get(o["cor"], "#2F7D57")
     letra = "#0D1B2A" if cor == "#B8943D" else "#FFFFFF"
-    st.markdown('<p class="ob-p">A proposta vai com o <b>link do seu WhatsApp</b>, pronta para a cliente clicar.</p>', unsafe_allow_html=True)
+    st.markdown('<p class="ob-p">A proposta vai com o <b>link do seu WhatsApp</b>, pronta para a cliente clicar. '
+                '<b>É opcional:</b> se preferir, deixe em branco e continue.</p>', unsafe_allow_html=True)
     with st.container(key="ob_txt_whatsapp"):
         with st.form("ob_f_whatsapp", border=False):
             t = st.text_input("Seu WhatsApp com DDD", value=o["whatsapp"], placeholder="(11) 98765-4321", label_visibility="collapsed")

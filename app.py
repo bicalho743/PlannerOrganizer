@@ -1003,7 +1003,7 @@ if ('usuario_id' in st.session_state and st.session_state.usuario_id) or \
             st.session_state.manual_pdf_bytes = None
     if st.session_state.get('manual_pdf_bytes'):
         st.sidebar.download_button(
-            label="Manual do sistema",
+            label="Baixar manual (PDF)",
             data=st.session_state.manual_pdf_bytes,
             file_name="Manual_Planner_Organiza.pdf",
             mime="application/pdf",
@@ -1110,6 +1110,8 @@ try:
         from pages.afiliadas import show; show()
     elif st.session_state.current_page == "Funil":
         from pages.funil import show; show()
+except somente_leitura.ContaSomenteLeitura:
+    pass   # Plano Grátis / teste encerrado: a janela "Comece os 7 dias grátis" abre no fim desta execução
 except Exception as e:
     st.error(f"Erro ao carregar página: {str(e)}")
 

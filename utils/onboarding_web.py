@@ -131,7 +131,8 @@ def _precificacao_feita(db):
     try:
         from utils import precificacao as pr
         salvos = db.get_precificacao() or {}
-        return any(k in pr.PADROES and float(v or 0) != float(pr.PADROES[k]) for k, v in salvos.items())
+        # salvou (na Precificação ou no fim das boas-vindas) = feito, mesmo aceitando os valores sugeridos
+        return any(k in pr.PADROES for k in salvos)
     except Exception:
         return False
 

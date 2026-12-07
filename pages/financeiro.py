@@ -667,12 +667,21 @@ def _dialogo_das(ano, mes, valor_padrao, guia):
     st.caption(f"O pagamento entra no Financeiro como gasto pago, na categoria “{CATEGORIA_IMPOSTO}”.")
 
 
+def _desde():
+    """Dia em que a conta foi criada (DAS vencido antes disso não aparece como atrasado)."""
+    try:
+        from utils.trial import _data_cadastro_para_date
+        return _data_cadastro_para_date((st.session_state.db.get_perfil_usuario() or {}).get("data_cadastro"))
+    except Exception:
+        return None
+
+
 def _das_proximo(mov, regime, hoje):
     """DAS em aberto que vence nos próximos dias (ou já venceu), para aparecer na lista de lançamentos."""
     if regime["regime"] == "MEI":
-        meses = das_do_ano(mov, hoje.year, hoje)
+        meses = das_do_ano(mov, hoje.year, hoje, _desde())
         if hoje.month == 1:
-            meses = das_do_ano(mov, hoje.year - 1, hoje)[-1:] + meses
+            meses = das_do_ano(mov, hoje.year - 1, hoje, _desde())[-1:] + meses
         ano_de = lambda m: m["vencimento"].year - (1 if m["mes"] == 12 else 0)
         valor = lambda m: DAS_MEI
         rot, guia = "DAS do MEI", ("Gerar a guia do DAS (PGMEI)", LINK_PGMEI)
@@ -1009,7 +1018,7 @@ def _bloco_regime(regime, chave_ano):
 
 def _linhas_das(meses, ano, hoje, valor_padrao, guia, extra=None):
     """DAS de cada mês, do mais novo para o mais antigo: pago (com a data) ou em aberto (com o botão)."""
-    devidos = [m for m in meses if m["situacao"] not in ("futuro", "sem receita")][::-1]
+    devidos = [m for m in meses if m["situacao"] not in ("futuro", "sem receita", "antes")][::-1]
     if not devidos:
         _vazio("Nenhum DAS devido ainda neste ano.")
         return
@@ -1079,8 +1088,8 @@ def _aba_mei(mov, ano, hoje, lugar_grafico, lugar_decl):
         proj = fat["total"] / dia * (366 if ano % 4 == 0 else 365) if fat["total"] else 0.0
     else:
         proj = fat["total"]
-    das = das_do_ano(mov, ano, hoje)
-    devidos = [m for m in das if m["situacao"] != "futuro"]
+    das = das_do_ano(mov, ano, hoje, _desde())
+    devidos = [m for m in das if m["situacao"] not in ("futuro", "antes")]
     pagos = sum(m["situacao"] == "pago" for m in devidos)
     atrasados = [m for m in devidos if m["situacao"] == "atrasado"]
     abertos = [m for m in devidos if m["situacao"] != "pago"]

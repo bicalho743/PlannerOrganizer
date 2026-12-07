@@ -11,6 +11,7 @@ import streamlit as st
 
 from utils.agenda import TIPOS, montar_agenda, mes_de, semana_de, totais
 from utils.currency_formatter import fmt_brl
+from utils import somente_leitura
 from utils.ui import botao_editar, botao_excluir, cartao_clicavel, input_moeda
 from utils.whatsapp_helper import whatsapp_icone_html
 
@@ -69,6 +70,15 @@ def _html_item(i):
             f'<div class="sub">{sub}</div></div>{val}</div>')
 
 
+def _bloqueado():
+    """Plano Grátis ou teste encerrado: em vez de abrir o formulário (e só barrar no salvar), abre o convite do Pro."""
+    if somente_leitura.ativo():
+        somente_leitura.tentou()
+        st.toast(somente_leitura.mensagem(), icon=":material/workspace_premium:")
+        return True
+    return False
+
+
 def _form_compromisso(c=None):
     """Formulário de novo compromisso (c=None) ou de edição."""
     db = st.session_state.db
@@ -106,9 +116,15 @@ def _form_compromisso(c=None):
         if not titulo.strip():
             st.warning("Diga o que é o compromisso.")
             return False
-        cid = db.salvar_compromisso(c["id"] if c else None, data=data, titulo=titulo,
-                                    hora=hora.strftime("%H:%M") if isinstance(hora, time) else None,
-                                    cliente_id=cliente_id, local=local, valor=valor, observacoes=obs)
+        try:
+            cid = db.salvar_compromisso(c["id"] if c else None, data=data, titulo=titulo,
+                                        hora=hora.strftime("%H:%M") if isinstance(hora, time) else None,
+                                        cliente_id=cliente_id, local=local, valor=valor, observacoes=obs)
+        except Exception:
+            if somente_leitura.ativo():   # Plano Grátis ou teste encerrado: aviso de plano, nunca "erro de banco"
+                st.info(somente_leitura.mensagem(), icon=":material/workspace_premium:")
+                return False
+            raise
         if cid:
             st.session_state["ag_ref"] = data
             return True
@@ -425,7 +441,7 @@ def show():
                    '<div class="ag-sub">Serviços, visitas, retornos, aniversários e contas, organizados por dia.</div>',
                    unsafe_allow_html=True)
     with c_btn, st.container(key="cta_novo_compromisso"):
-        if st.button("Novo compromisso", icon=":material/add:", use_container_width=True, key="ag_btn_novo"):
+        if st.button("Novo compromisso", icon=":material/add:", use_container_width=True, key="ag_btn_novo") and not _bloqueado():
             st.session_state["ag_ref"] = sel
             st.session_state["ag_novo_open"] = not st.session_state.get("ag_novo_open", False)
             st.rerun()
@@ -525,7 +541,7 @@ def show():
             st.markdown('<div class="ag-p-vazio">Dia livre.</div>', unsafe_allow_html=True)
         for n, i in enumerate(do_dia):
             _painel_item(n, i, db)
-        if st.button("Agendar neste dia", icon=":material/add:", key="ag_agendar_dia", use_container_width=True):
+        if st.button("Agendar neste dia", icon=":material/add:", key="ag_agendar_dia", use_container_width=True) and not _bloqueado():
             st.session_state["ag_ref"] = sel
             st.session_state["ag_novo_open"] = True
             st.rerun()

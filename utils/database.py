@@ -1023,6 +1023,11 @@ class Database:
             import traceback
             traceback.print_exc()
 
+            # Plano Grátis / teste encerrado: sobe o aviso de plano como está, sem cara de "erro de banco"
+            from utils.somente_leitura import ContaSomenteLeitura
+            if isinstance(e, ContaSomenteLeitura) or isinstance(getattr(e, "orig", None), ContaSomenteLeitura):
+                raise ContaSomenteLeitura() from e
+
             # Re-lançar a exceção com mais contexto
             raise Exception(f"Erro ao executar operação no banco de dados: {str(e)}")
 

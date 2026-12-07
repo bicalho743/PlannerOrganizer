@@ -249,7 +249,7 @@ def _competencia_no_texto(descricao):
     return None
 
 
-def das_do_ano(mov, ano, hoje):
+def das_do_ano(mov, ano, hoje, desde=None):
     """Situação do DAS de cada mês (competência) do ano.
 
     O DAS de um mês vence no dia 20 do mês seguinte. Um pagamento conta para a competência
@@ -258,7 +258,10 @@ def das_do_ano(mov, ano, hoje):
     começou a correr (pago a partir do 1º dia do mês seguinte à competência).
 
     Devolve 12 dicts: mes, vencimento, situacao ('pago', 'atrasado', 'a vencer', 'futuro'),
-    pago_em, valor_pago."""
+    pago_em, valor_pago.
+
+    desde: dia em que a conta foi criada. DAS em aberto que venceu antes disso fica 'antes' (não 'atrasado'):
+    o app não sabe se ela pagou antes de usá-lo, e uma conta nova não deve abrir o Financeiro com dívidas."""
     pagos = []
     if not mov.empty:
         sai = mov[(mov["lado"] == "sai") & mov["realizado"]]
@@ -291,6 +294,8 @@ def das_do_ano(mov, ano, hoje):
             m["situacao"] = "pago"
         elif date(ano, m["mes"], 1) > hoje:
             m["situacao"] = "futuro"
+        elif desde and m["vencimento"] < desde:
+            m["situacao"] = "antes"
         elif m["vencimento"] < hoje:
             m["situacao"] = "atrasado"
         else:
