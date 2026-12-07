@@ -371,10 +371,13 @@ class Doc:
         link = link_whatsapp(p.get("telefone"), mensagem) if botao else ""
         if link:
             bw, bh = 46 * mm, 9 * mm
-            x, y = W - M - bw, (RODAPE_H - bh) / 2
+            x, y = W - M - bw, 7 * mm
             c.setFillColor(self.fundo); c.roundRect(x, y, bw, bh, 2.5 * mm, fill=1, stroke=0)
             c.setFillColor(self.sobre); c.setFont("Helvetica-Bold", 9.5); c.drawCentredString(x + bw / 2, y + 3.1 * mm, botao)
             c.linkURL(link, (x, y, x + bw, y + bh), relative=0)
+            # alguns leitores (Adobe no Android) não abrem o WhatsApp pelo botão: o número fica escrito embaixo
+            c.setFillColor(MU); c.setFont("Helvetica", 7.5)
+            c.drawRightString(W - M, 3 * mm, f"Não abriu? Chame no WhatsApp {telefone_fmt(p.get('telefone'))}")
 
     def salvar(self, botao=None, mensagem=""):
         self.rodape(botao, mensagem)
