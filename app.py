@@ -1,6 +1,8 @@
 import os
 import sys
 import re
+import time
+_T0 = time.perf_counter()   # medição: tempo de cada clique vai para o registro do Render ("[tempo] ...")
 import streamlit as st
 import logging
 import pandas as pd
@@ -656,6 +658,15 @@ if 'db' not in st.session_state:
 
 from utils.design_tokens import GLOBAL_CSS_VARS
 st.markdown(f"<style>{GLOBAL_CSS_VARS}</style>", unsafe_allow_html=True)
+# Enquanto o site monta a próxima tela: a anterior quase some e aparece "Carregando…" (só se passar de 0,4 s, para não piscar)
+st.markdown("""<style>
+[data-testid="stMain"] [data-stale="true"] { opacity: .12 !important; transition: opacity .15s ease .4s !important; pointer-events: none; }
+[data-testid="stMain"]:has([data-stale="true"])::after {
+  content: "Carregando…"; position: fixed; top: 42%; left: 50%; transform: translateX(-50%); z-index: 9999;
+  background: #fff; color: #0D1B2A; font: 600 .95rem 'DM Sans', sans-serif; padding: 10px 20px; border-radius: 999px;
+  border: 1px solid #E7E2D6; box-shadow: 0 6px 24px rgba(13,27,42,.12); opacity: 0; animation: poCarregando .15s ease .4s forwards; }
+@keyframes poCarregando { to { opacity: 1; } }
+</style>""", unsafe_allow_html=True)
 
 try:
     with open('.streamlit/style.css', 'r') as f:
@@ -965,17 +976,23 @@ if ('usuario_id' in st.session_state and st.session_state.usuario_id) or \
     except Exception:
         pass
 
+    def _ir_para_pagina(pagina, flag=None):
+        st.session_state.current_page = pagina
+        st.session_state["_navegou"] = True
+        st.session_state.pop("_ob_resumo", None)  # sai da tela "Agora é só enviar a sua proposta" (a proposta está em Propostas)
+        st.session_state.pop('_confirmar_logout', None)  # navegar cancela confirmação pendente
+        if flag:
+            st.session_state[flag] = True
+
     for _grupo, _itens in MENU_PRINCIPAL:
         if _grupo:
             st.sidebar.markdown(f'<div class="sb-grupo">{_grupo}</div>', unsafe_allow_html=True)
         for label, page, icone in _itens:
             _ativo = st.session_state.current_page == page and not st.session_state.get("_ob_resumo")
-            if st.sidebar.button(label, key=f"main_menu_{page.lower()}", icon=icone,
-                                 type="primary" if _ativo else "secondary", use_container_width=True):
-                st.session_state.current_page = page
-                st.session_state.pop("_ob_resumo", None)  # sai da tela "Agora é só enviar a sua proposta" (a proposta está em Propostas)
-                st.session_state.pop('_confirmar_logout', None)  # navegar cancela confirmação pendente
-                st.rerun()
+            # on_click troca a página ANTES de o site se montar: uma montagem por clique (antes eram duas, com st.rerun)
+            st.sidebar.button(label, key=f"main_menu_{page.lower()}", icon=icone,
+                              type="primary" if _ativo else "secondary", use_container_width=True,
+                              on_click=_ir_para_pagina, args=(page,))
 
     # ações do botão "+" da barra de baixo no celular (botões escondidos, acionados pelo script da barra)
     with st.sidebar.container(key="acoes_rapidas"):
@@ -983,11 +1000,7 @@ if ('usuario_id' in st.session_state and st.session_state.usuario_id) or \
                                        ("acao_nova_cliente", "Clientes", "abrir_nova_cliente"),
                                        ("acao_novo_compromisso", "Agenda", "ag_novo_open"),
                                        ("acao_novo_lancamento", "Financeiro", "fin_nova_transacao_open")):
-            if st.button(_chave, key=_chave):
-                st.session_state.current_page = _pagina
-                st.session_state.pop("_ob_resumo", None)
-                st.session_state[_flag] = True
-                st.rerun()
+            st.button(_chave, key=_chave, on_click=_ir_para_pagina, args=(_pagina, _flag))
 
     st.sidebar.markdown('<div class="sb-sep"></div>', unsafe_allow_html=True)
 
@@ -1079,6 +1092,7 @@ if st.session_state.get("authenticated") and "db" in st.session_state:
     if st.session_state.pop("_ob_recarregar", False):
         st.rerun()   # o menu foi desenhado antes de a conta ser gravada: refaz com o plano e o nome certos
 
+_T_PAGINA = time.perf_counter()
 try:
     if _ob_pronto:
         pass
@@ -1152,3 +1166,13 @@ if st.session_state.mostrar_politica:
         st.markdown(get_politica_conteudo(), unsafe_allow_html=True)
         if st.button("Fechar", key="fechar_politica", type="tertiary"):
             st.session_state.mostrar_politica = False
+
+# medição (07/12): uma linha por clique no registro do Render. "menu" = tempo até a página começar; "pagina" = a página em si.
+try:
+    _fim = time.perf_counter()
+    _t_pag = globals().get("_T_PAGINA")
+    print(f"[tempo] {st.session_state.get('current_page', '-')} total={(_fim - _T0) * 1000:.0f}ms"
+          + (f" menu={(_t_pag - _T0) * 1000:.0f}ms pagina={(_fim - _t_pag) * 1000:.0f}ms" if _t_pag else "")
+          + (" navegou" if st.session_state.pop("_navegou", False) else ""), flush=True)
+except Exception:
+    pass
