@@ -118,6 +118,7 @@ Responda em português, passo a passo e sem jargão. O README.md tem arquitetura
   em Sua hora > Taxas (o campo mostra o valor como aviso). Testes: `tests/test_dias_assistente.py`.
 
 ## Onde paramos (04/12/2026) — LER PRIMEIRO
+- **E-mail de boas-vindas pelo app (07/12):** a API (plannerorganiza-api) estava com uma `BREVO_API_KEY` que não existe mais (erro 401 "Key not found"); só o site enviava. A dona colou na API a mesma chave do site em 07/12 e o envio voltou. A conta do app que ficou sem e-mail recebeu pelo Shell da API: `python -c "from utils import boas_vindas as b; print(b._enviar(EMAIL, NOME))"`. Remetente: contato@plannerorganiza.com.br (verificado na Brevo).
 - **HTML do Streamlit para o Google (06/12):** `utils/index_streamlit.py`, chamado no `app.py` antes do `set_page_config`, reescreve
   `streamlit/static/index.html` uma vez por processo: título "Planner Organiza · Entrar", descrição, `noindex` (a busca pela marca deve cair na
   landing) e aviso de JavaScript em português. Antes o Google mostrava "Streamlit". Testes: `tests/test_index_streamlit.py`.
